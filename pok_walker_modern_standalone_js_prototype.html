@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>PokéWalker Modern — Standalone JS Prototype</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&display=swap');
+
+    :root {
+      --bg-app: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --poke-red: #ef4444;
+      --poke-amber: #f59e0b;
+      --poke-sky: #38bdf8;
+      --poke-emerald: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 65%);
+      color: #f8fafc;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      --ios-top-clearance: env(safe-area-inset-top, 0px);
+    }
+
+    body.ios-scriptable {
+      --ios-top-clearance: max(54px, env(safe-area-inset-top, 0px));
+    }
+
+    .hr-header {
+      padding-top: var(--ios-top-clearance);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(15, 23, 42, 0.88) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.85);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .pixel-font {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .pixel-sprite {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Stage animations */
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.03); }
+    }
+
+    @keyframes trainSprint {
+      0%, 100% { transform: translateX(0) skewX(0deg); }
+      25% { transform: translateX(-34px) skewX(-10deg); }
+      50% { transform: translateX(34px) skewX(10deg); }
+      75% { transform: translateX(-18px) skewX(-6deg); }
+    }
+
+    @keyframes trainLift {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      30% { transform: translateY(6px) scaleY(0.88) scaleX(1.08); }
+      65% { transform: translateY(-16px) scaleY(1.1) scaleX(0.95); }
+    }
+
+    @keyframes trainGuard {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0px #38bdf8); }
+      50% { transform: scale(1.12); filter: drop-shadow(0 0 18px #38bdf8); }
+    }
+
+    @keyframes trainCircuit {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(20px, -18px) rotate(8deg); }
+      50% { transform: translate(0, 0) rotate(0deg); }
+      75% { transform: translate(-20px, -18px) rotate(-8deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    @keyframes eatBounce {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.12, 0.9); }
+      50% { transform: scale(0.95, 1.08); }
+      75% { transform: scale(1.08, 0.94); }
+    }
+
+    @keyframes bathScrub {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      25% { transform: rotate(-10deg) translateY(-4px); }
+      75% { transform: rotate(10deg) translateY(-4px); }
+    }
+
+    @keyframes attackLungeRight {
+      0%, 100% { transform: translateX(0); }
+      40% { transform: translateX(36px) scale(1.1); }
+    }
+
+    @keyframes attackLungeLeft {
+      0%, 100% { transform: translateX(0); }
+      40% { transform: translateX(-36px) scale(1.1); }
+    }
+
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); filter: brightness(1); }
+      20%, 60% { transform: translateX(-8px); filter: brightness(2) saturate(0.2); }
+      40%, 80% { transform: translateX(8px); filter: brightness(1.5); }
+    }
+
+    @keyframes evoFlash {
+      0%, 100% { filter: brightness(1) drop-shadow(0 0 0px #fff); transform: scale(1); }
+      25% { filter: brightness(4) drop-shadow(0 0 24px #fde047); transform: scale(1.15); }
+      50% { filter: brightness(1.2) drop-shadow(0 0 12px #38bdf8); transform: scale(0.92); }
+      75% { filter: brightness(5) drop-shadow(0 0 32px #ffffff); transform: scale(1.22); }
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(10px) scale(0.7); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-48px) scale(1.2); }
+    }
+
+    @keyframes ballWobble {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-24deg); }
+      75% { transform: rotate(24deg); }
+    }
+
+    .anim-idle { animation: idleBob 2.2s ease-in-out infinite; }
+    .anim-sprint { animation: trainSprint 0.45s ease-in-out infinite; }
+    .anim-lift { animation: trainLift 0.55s ease-in-out infinite; }
+    .anim-guard { animation: trainGuard 0.6s ease-in-out infinite; }
+    .anim-circuit { animation: trainCircuit 0.65s ease-in-out infinite; }
+    .anim-eat { animation: eatBounce 0.4s ease-in-out infinite; }
+    .anim-bath { animation: bathScrub 0.45s ease-in-out infinite; }
+    .anim-lunge-right { animation: attackLungeRight 0.35s ease-out; }
+    .anim-lunge-left { animation: attackLungeLeft 0.35s ease-out; }
+    .anim-hit { animation: hitShake 0.38s ease-in-out; }
+    .anim-evo { animation: evoFlash 1.2s ease-in-out infinite; }
+    .anim-ball { animation: ballWobble 0.55s ease-in-out infinite; }
+
+    .particle {
+      position: absolute;
+      pointer-events: none;
+      animation: floatUp 1.2s ease-out forwards;
+      font-weight: 700;
+      z-index: 20;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    .stage-day {
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 58%, #4ade80 58%, #16a34a 100%);
+    }
+    .stage-battle {
+      background: linear-gradient(180deg, #312e81 0%, #4f46e5 48%, #334155 48%, #1e293b 100%);
+    }
+    .stage-bath {
+      background: linear-gradient(180deg, #0ea5e9 0%, #7dd3fc 58%, #38bdf8 58%, #0284c7 100%);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30">
+  <!-- Top App Header (HanziRogue-style Persistent Bar + Compact Battle HUD + iOS Scriptable Safe-Area Headroom) -->
+  <header class="hr-header sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <!-- Standard Brand + Mode Badge (hidden during battle) -->
+      <div id="hdr-brand-bar" class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-full bg-gradient-to-b from-red-500 from-50% to-white to-50% border-2 border-slate-900 flex items-center justify-center shadow-md shrink-0">
+          <div class="w-2 h-2 rounded-full bg-white border-2 border-slate-900"></div>
+        </div>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-none truncate">PokéWalker</h1>
+        <span id="hdr-mode-badge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0">READY</span>
+      </div>
+
+      <!-- Compact Battle HUD (replaces Brand Bar during Wild/Trainer encounters) -->
+      <div id="hdr-battle-hud" class="hidden flex items-center gap-2 min-w-0">
+        <span id="hdr-battle-type" class="px-2 py-0.5 rounded-md bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[10px] font-extrabold uppercase tracking-wider shrink-0">WILD</span>
+        <span id="hdr-battle-summary" class="text-xs sm:text-sm font-bold text-white truncate">Pikachu vs Wild Eevee</span>
+      </div>
+
+      <!-- Right Controls: Currency Pill + Quick Mute -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-extrabold shadow-inner">
+          <span>⚡</span>
+          <span id="hdr-points">0</span>
+          <span class="text-[10px] text-amber-200/80 font-bold">WP</span>
+        </div>
+        <button id="btn-sound" type="button" class="w-8 h-8 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center transition" title="Toggle Sound" aria-label="Toggle Sound">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 pb-16">
+    <!-- LEFT COLUMN: Pokéwalker Stage + Care & Encounter Deck -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <!-- Step Counter & Currency Bar -->
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">👟</span>
+            <div>
+              <div class="text-xs text-slate-400 font-medium">Today's Steps <span class="text-slate-500">(10,000 = 100 WP)</span></div>
+              <div class="text-base sm:text-lg font-extrabold text-white leading-tight">
+                <span id="stat-steps">0</span> <span class="text-xs font-semibold text-slate-400">/ 10,000</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="runaway-pill" class="hidden px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs font-bold animate-pulse">⚠️ Runaway Risk!</span>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/70">
+          <div id="bar-steps" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1.5">
+          <span>Next +1 WP in <strong id="steps-to-next" class="text-sky-300">100</strong> steps</span>
+          <span>Total Steps: <strong id="stat-total-steps" class="text-slate-200">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Interactive Pokéwalker Live Stage -->
+      <div class="rounded-3xl bg-slate-900 border-2 border-slate-800 overflow-hidden shadow-2xl">
+        <!-- Stage Header -->
+        <div class="px-4 py-2.5 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="active-name" class="font-extrabold text-white text-sm sm:text-base truncate">Pikachu</span>
+            <span id="active-level" class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-xs font-bold shrink-0">Lv. 5</span>
+            <div id="active-types" class="flex items-center gap-1 shrink-0"></div>
+          </div>
+          <button id="btn-evo-ready" type="button" class="hidden px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 text-xs font-extrabold shadow hover:brightness-110 transition animate-bounce">
+            ✨ Evolve!
+          </button>
+        </div>
+
+        <!-- Live Viewport (Idle / Care / Battle) -->
+        <div id="stage-viewport" class="relative h-60 sm:h-64 w-full stage-day overflow-hidden select-none transition-all duration-500">
+          <!-- Particle Container -->
+          <div id="particle-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+          <!-- IDLE / CARE MODE VIEW -->
+          <div id="view-care" class="relative z-10 w-full h-full flex flex-col items-center justify-end pb-5">
+            <!-- Activity Banner -->
+            <div id="activity-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-slate-950/80 border border-white/15 text-white text-xs font-bold shadow-lg whitespace-nowrap">
+              Training...
+            </div>
+
+            <!-- Prop overlay (e.g., boulder, food, bubbles) -->
+            <div id="care-prop" class="hidden text-3xl mb-1 drop-shadow-md"></div>
+
+            <!-- Active Pokemon Sprite -->
+            <div class="relative flex items-center justify-center">
+              <div class="absolute -bottom-2 w-24 h-5 rounded-full bg-black/30 blur-[2px]"></div>
+              <img id="stage-sprite" src="" alt="Active Pokémon" class="pixel-sprite w-28 h-28 sm:w-32 sm:h-32 object-contain anim-idle drop-shadow-lg" />
+            </div>
+
+            <!-- Quick Mood Caption -->
+            <div id="stage-caption" class="mt-2 px-3 py-1 rounded-full bg-slate-950/65 text-white/95 text-xs font-medium backdrop-blur-sm max-w-[90%] truncate">
+              Feeling great and ready to walk!
+            </div>
+          </div>
+
+          <!-- BATTLE MODE VIEW -->
+          <div id="view-battle" class="hidden relative z-10 w-full h-full flex flex-col justify-between p-3">
+            <!-- Top Row: Enemy Info + Enemy Sprite -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="bg-slate-950/85 border border-slate-700/80 rounded-xl px-3 py-2 w-44 sm:w-52 backdrop-blur-sm">
+                <div class="flex items-center justify-between gap-1 text-xs font-bold">
+                  <span id="battle-enemy-name" class="text-white truncate">Wild Eevee</span>
+                  <span id="battle-enemy-lvl" class="text-amber-300 shrink-0">Lv. 5</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+                  <div id="battle-enemy-hpbar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1">
+                  <span id="battle-enemy-tag">WILD</span>
+                  <span id="battle-enemy-hptext">20 / 20</span>
+                </div>
+              </div>
+              <div class="relative mr-3 mt-1 flex items-center justify-center">
+                <div class="absolute -bottom-1 w-20 h-4 rounded-full bg-black/35 blur-[2px]"></div>
+                <img id="battle-enemy-sprite" src="" alt="Enemy Pokémon" class="pixel-sprite w-24 h-24 object-contain drop-shadow-lg" />
+                <div id="pokeball-anim" class="hidden absolute inset-0 flex items-center justify-center">
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-b from-red-500 from-50% to-white to-50% border-2 border-slate-900 flex items-center justify-center shadow-xl anim-ball">
+                    <div class="w-3 h-3 rounded-full bg-white border-2 border-slate-900"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Row: Player Sprite + Player Info -->
+            <div class="flex items-end justify-between gap-2">
+              <div class="relative ml-3 flex items-center justify-center">
+                <div class="absolute -bottom-1 w-20 h-4 rounded-full bg-black/35 blur-[2px]"></div>
+                <img id="battle-player-sprite" src="" alt="Your Pokémon" class="pixel-sprite w-24 h-24 object-contain drop-shadow-lg scale-x-[-1]" />
+              </div>
+              <div class="bg-slate-950/85 border border-slate-700/80 rounded-xl px-3 py-2 w-44 sm:w-52 backdrop-blur-sm">
+                <div class="flex items-center justify-between gap-1 text-xs font-bold">
+                  <span id="battle-player-name" class="text-white truncate">Pikachu</span>
+                  <span id="battle-player-lvl" class="text-sky-300 shrink-0">Lv. 5</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+                  <div id="battle-player-hpbar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1">
+                  <span>YOURS</span>
+                  <span id="battle-player-hptext">20 / 20</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vitals Strip (HP, XP, Hunger, Happiness) -->
+        <div class="p-3.5 bg-slate-900/95 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span class="text-emerald-300">❤️ HP</span>
+              <span id="vital-hp-text" class="text-slate-300">20/20</span>
+            </div>
+            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="vital-hp-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width:100%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span class="text-sky-300">⭐ XP</span>
+              <span id="vital-xp-text" class="text-slate-300">0/40</span>
+            </div>
+            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="vital-xp-bar" class="h-full bg-sky-400 transition-all duration-300" style="width:0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span class="text-orange-300">🍖 Hunger</span>
+              <span id="vital-hunger-text" class="text-slate-300">15%</span>
+            </div>
+            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="vital-hunger-bar" class="h-full bg-orange-400 transition-all duration-300" style="width:15%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span class="text-pink-300">😊 Happy</span>
+              <span id="vital-happy-text" class="text-slate-300">85%</span>
+            </div>
+            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="vital-happy-bar" class="h-full bg-pink-400 transition-all duration-300" style="width:85%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Combat Controls (shown only during battle) -->
+        <div id="battle-controls" class="hidden p-3.5 bg-slate-950 border-t border-indigo-500/40 space-y-3">
+          <div id="battle-log" class="text-xs sm:text-sm text-indigo-100 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 min-h-[40px] flex items-center">
+            A wild Pokémon appeared!
+          </div>
+          <div id="battle-moves" class="grid grid-cols-2 gap-2"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-catch" type="button" class="py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+              <span>🔴</span> <span id="btn-catch-label">Throw Poké Ball</span>
+            </button>
+            <button id="btn-flee" type="button" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm transition">
+              🏃 Flee
+            </button>
+          </div>
+        </div>
+
+        <!-- Main Care & Encounter Action Deck (shown when NOT in battle) -->
+        <div id="care-controls" class="p-3.5 bg-slate-950/70 border-t border-slate-800 space-y-3">
+          <!-- Care Row -->
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-train" type="button" class="group flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 transition active:scale-95">
+              <span class="text-xl mb-0.5">🏋️</span>
+              <span class="text-xs font-bold text-white">Train</span>
+              <span class="text-[10px] font-semibold text-amber-300">5 WP</span>
+            </button>
+            <button id="btn-eat-menu" type="button" class="group flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 transition active:scale-95">
+              <span class="text-xl mb-0.5">🍱</span>
+              <span class="text-xs font-bold text-white">Eat (5 Foods)</span>
+              <span class="text-[10px] font-semibold text-amber-300">3 WP</span>
+            </button>
+            <button id="btn-bath" type="button" class="group flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 transition active:scale-95">
+              <span class="text-xl mb-0.5">🫧</span>
+              <span class="text-xs font-bold text-white">Bath</span>
+              <span class="text-[10px] font-semibold text-amber-300">4 WP</span>
+            </button>
+          </div>
+
+          <!-- Inline 5-Food Picker Drawer -->
+          <div id="food-drawer" class="hidden rounded-xl bg-slate-900 border border-slate-700/80 p-2.5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-200">Pick a Food (3 WP each)</span>
+              <span id="food-hint" class="text-[11px] text-amber-300">Favorite: ???</span>
+            </div>
+            <div id="food-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5"></div>
+          </div>
+
+          <!-- Encounters Row -->
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-wild" type="button" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-left transition active:scale-[0.98]">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-emerald-200">🌿 Wild Encounter</div>
+                <div class="text-[10px] text-emerald-300/80">Battle or Catch</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500/25 text-emerald-200 text-xs font-extrabold">10 WP</span>
+            </button>
+            <button id="btn-trainer" type="button" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-left transition active:scale-[0.98]">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-indigo-200">🧢 Trainer Battle</div>
+                <div class="text-[10px] text-indigo-300/80">High XP + Bonus</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-md bg-indigo-500/25 text-indigo-200 text-xs font-extrabold">15 WP</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Pokémon Stats Bar -->
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-4 text-xs">
+          <div><span class="text-slate-400">ATK</span> <strong id="stat-atk" class="text-white ml-1">12</strong></div>
+          <div><span class="text-slate-400">DEF</span> <strong id="stat-def" class="text-white ml-1">10</strong></div>
+          <div><span class="text-slate-400">SPD</span> <strong id="stat-spd" class="text-white ml-1">14</strong></div>
+          <div><span class="text-slate-400">PWR</span> <strong id="stat-pwr" class="text-amber-300 ml-1">45</strong></div>
+        </div>
+        <div id="evo-info-text" class="text-[11px] text-slate-400">
+          Evolves with: <strong class="text-sky-300">Thunder Stone</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Tabs (PC Box, Evo Shop, iOS Widget & Debug) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <!-- Tab Switcher -->
+      <div class="grid grid-cols-3 p-1 rounded-2xl bg-slate-900 border border-slate-800">
+        <button id="tab-btn-box" type="button" class="tab-btn py-2 px-2 rounded-xl text-xs font-bold transition bg-sky-500 text-slate-950">
+          📦 PC Box (<span id="box-count-tab">2</span>/10)
+        </button>
+        <button id="tab-btn-shop" type="button" class="tab-btn py-2 px-2 rounded-xl text-xs font-bold transition text-slate-300 hover:text-white">
+          💎 Evo Shop
+        </button>
+        <button id="tab-btn-debug" type="button" class="tab-btn py-2 px-2 rounded-xl text-xs font-bold transition text-slate-300 hover:text-white">
+          📱 Widget & Sim
+        </button>
+      </div>
+
+      <!-- TAB 1: PC BOX (MAX 10 SLOTS) -->
+      <div id="tab-panel-box" class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">PC Box Storage</h2>
+            <p class="text-[11px] text-slate-400">Tap a Pokémon to switch active partner or manage</p>
+          </div>
+          <span id="box-capacity-badge" class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-sky-300">2 / 10</span>
+        </div>
+        <div id="pc-box-grid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- TAB 2: EVOLUTION ITEMS SHOP & BAG -->
+      <div id="tab-panel-shop" class="hidden rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Evolution Items</h2>
+            <p class="text-[11px] text-slate-400">Spend WP to buy items & evolve eligible Pokémon</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
+            ⚡ <span id="shop-points">0</span> WP
+          </span>
+        </div>
+        <div id="evo-shop-list" class="space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- TAB 3: iOS WIDGET PREVIEW & DEBUG SIMULATOR -->
+      <div id="tab-panel-debug" class="hidden space-y-3">
+        <!-- Live iOS Medium Widget Mockup -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">iOS Home Screen Widget Preview</h2>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">4×2 Medium</span>
+          </div>
+          <div id="ios-widget-preview" class="rounded-[24px] p-3.5 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border border-white/15 shadow-xl flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-16 h-16 rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center shrink-0">
+                <img id="widget-sprite" src="" alt="Widget Sprite" class="pixel-sprite w-14 h-14 object-contain" />
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span id="widget-name" class="text-sm font-extrabold text-white truncate">Pikachu</span>
+                  <span id="widget-lvl" class="text-[10px] font-bold text-sky-300">Lv.5</span>
+                </div>
+                <div class="text-[11px] text-slate-300 mt-0.5">👟 <strong id="widget-steps">0</strong> steps</div>
+                <div class="text-[11px] text-amber-300 font-bold">⚡ <span id="widget-points">0</span> WP</div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1.5 text-[10px] w-24 shrink-0">
+              <div>
+                <div class="flex justify-between text-slate-300"><span>🍖</span><span id="widget-hunger">15%</span></div>
+                <div class="h-1.5 bg-slate-700 rounded-full overflow-hidden"><div id="widget-hunger-bar" class="h-full bg-orange-400" style="width:15%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-slate-300"><span>😊</span><span id="widget-happy">85%</span></div>
+                <div class="h-1.5 bg-slate-700 rounded-full overflow-hidden"><div id="widget-happy-bar" class="h-full bg-pink-400" style="width:85%"></div></div>
+              </div>
+              <div id="widget-status-badge" class="text-center py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-bold truncate">Awake</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step Simulator & Debug Tools -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-3">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">iOS Health Step Simulator</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="sim-steps-100" type="button" class="py-2 px-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 text-xs font-bold transition">+100 Steps<br><span class="text-[10px] text-sky-300/80">+1 WP</span></button>
+            <button id="sim-steps-1000" type="button" class="py-2 px-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 text-xs font-bold transition">+1k Steps<br><span class="text-[10px] text-sky-300/80">+10 WP</span></button>
+            <button id="sim-steps-10000" type="button" class="py-2 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition">+10k Steps<br><span class="text-[10px] text-amber-300/80">+100 WP</span></button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="sim-low-stats" type="button" class="py-2 px-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-bold transition">
+              ⚠️ Test Low Stats
+            </button>
+            <button id="sim-reset" type="button" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-bold transition">
+              🔄 Reset Save
+            </button>
+          </div>
+        </div>
+
+        <!-- JSON Bridge / Save Export-Import (for Scriptable / Shortcuts) -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Scriptable JSON Bridge</h2>
+            <div class="flex gap-1.5">
+              <button id="btn-export-json" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300 transition">Export</button>
+              <button id="btn-import-json" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-emerald-300 transition">Import</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Connected to <code class="text-sky-300 bg-slate-950 px-1 rounded">PokeWalker_Scriptable.js</code> via <code class="text-slate-300">window.POKEWALKER_BRIDGE</code> (<code class="text-slate-300">syncSteps(n)</code>, <code class="text-slate-300">loadExternalState()</code>, <code class="text-slate-300">handleDeepLink()</code>) for iOS Home Screen Widget & Apple Health sync.
+          </p>
+          <textarea id="json-io" rows="3" placeholder="Exported save JSON appears here, or paste JSON to import..." class="w-full rounded-xl bg-slate-950 border border-slate-800 p-2 text-[11px] font-mono text-slate-300 focus:outline-none focus:border-sky-500"></textarea>
+        </div>
+      </div>
+
+      <!-- Activity Log Card -->
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Walker Log</h3>
+          <button id="btn-clear-log" type="button" class="text-[11px] text-slate-500 hover:text-slate-300">Clear</button>
+        </div>
+        <div id="activity-log" class="space-y-1.5 max-h-36 overflow-y-auto text-xs text-slate-300"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm font-bold shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2">
+    Toast message
+  </div>
+
+  <!-- Reusable Modal Backdrop -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-card" class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="modal-title" class="text-sm sm:text-base font-extrabold text-white">Modal Title</h3>
+        <button id="modal-close-x" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div id="modal-body" class="p-5 text-sm text-slate-200 space-y-4"></div>
+      <div id="modal-actions" class="px-5 py-3.5 bg-slate-950/60 border-t border-slate-800 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. SOUND ENGINE (Synthesized Web Audio API, no external audio files)
+      ===================================================================== */
+      const Sound = {
+        enabled: true,
+        ctx: null,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        tone(freq, dur = 0.09, type = 'square', vol = 0.06, delay = 0) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+          } catch (_) {}
+        },
+        click() { this.tone(540, 0.05, 'triangle', 0.05); },
+        step() { this.tone(660, 0.04, 'sine', 0.04); this.tone(880, 0.06, 'sine', 0.04, 0.04); },
+        eat() { this.tone(420, 0.06, 'triangle', 0.06); this.tone(580, 0.08, 'triangle', 0.06, 0.08); this.tone(740, 0.1, 'sine', 0.05, 0.16); },
+        bath() { this.tone(600, 0.07, 'sine', 0.05); this.tone(800, 0.07, 'sine', 0.05, 0.08); this.tone(1040, 0.1, 'sine', 0.05, 0.16); },
+        train() { this.tone(330, 0.07, 'square', 0.04); this.tone(440, 0.07, 'square', 0.04, 0.08); this.tone(660, 0.12, 'square', 0.05, 0.16); },
+        hit() { this.tone(180, 0.09, 'sawtooth', 0.07); this.tone(120, 0.1, 'square', 0.05, 0.05); },
+        superHit() { this.tone(320, 0.07, 'sawtooth', 0.07); this.tone(520, 0.08, 'square', 0.07, 0.06); this.tone(240, 0.12, 'sawtooth', 0.06, 0.12); },
+        levelUp() {
+          [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.11, 'triangle', 0.07, i * 0.09));
+        },
+        catchSuccess() {
+          [523, 659, 784, 659, 1046].forEach((f, i) => this.tone(f, 0.12, 'square', 0.05, i * 0.1));
+        },
+        evolve() {
+          [440, 554, 659, 880, 1108, 1318].forEach((f, i) => this.tone(f, 0.13, 'triangle', 0.07, i * 0.1));
+        },
+        alert() { this.tone(300, 0.12, 'sawtooth', 0.06); this.tone(220, 0.18, 'sawtooth', 0.06, 0.14); }
+      };
+
+      /* =====================================================================
+         2. DATA: TYPES, FOODS, EVO ITEMS, MOVES, ROSTER (58 POKEMON)
+      ===================================================================== */
+      const TYPE_COLORS = {
+        Electric: 'bg-yellow-400/20 text-yellow-300 border-yellow-400/40',
+        Normal:   'bg-slate-400/20 text-slate-200 border-slate-400/40',
+        Fire:     'bg-orange-500/20 text-orange-300 border-orange-500/40',
+        Water:    'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        Grass:    'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        Ice:      'bg-cyan-400/20 text-cyan-200 border-cyan-400/40',
+        Fighting: 'bg-red-500/20 text-red-300 border-red-500/40',
+        Poison:   'bg-purple-500/20 text-purple-300 border-purple-500/40',
+        Ground:   'bg-amber-600/25 text-amber-300 border-amber-500/40',
+        Flying:   'bg-indigo-400/20 text-indigo-200 border-indigo-400/40',
+        Psychic:  'bg-pink-500/20 text-pink-300 border-pink-500/40',
+        Bug:      'bg-lime-500/20 text-lime-300 border-lime-500/40',
+        Ghost:    'bg-violet-500/25 text-violet-300 border-violet-400/40',
+        Dragon:   'bg-blue-600/25 text-blue-300 border-blue-500/40',
+        Dark:     'bg-zinc-600/35 text-zinc-200 border-zinc-400/40',
+        Steel:    'bg-slate-300/20 text-slate-200 border-slate-300/40',
+        Fairy:    'bg-rose-400/20 text-rose-200 border-rose-400/40'
+      };
+
+      const TYPE_CHART = {
+        Fire:     { Grass: 1.5, Ice: 1.5, Bug: 1.5, Steel: 1.5, Water: 0.65, Fire: 0.65, Dragon: 0.65 },
+        Water:    { Fire: 1.5, Ground: 1.5, Water: 0.65, Grass: 0.65, Dragon: 0.65 },
+        Grass:    { Water: 1.5, Ground: 1.5, Fire: 0.65, Grass: 0.65, Poison: 0.65, Flying: 0.65, Bug: 0.65, Dragon: 0.65, Steel: 0.65 },
+        Electric: { Water: 1.5, Flying: 1.5, Electric: 0.65, Grass: 0.65, Dragon: 0.65, Ground: 0.4 },
+        Ice:      { Grass: 1.5, Ground: 1.5, Flying: 1.5, Dragon: 1.5, Fire: 0.65, Water: 0.65, Ice: 0.65, Steel: 0.65 },
+        Fighting: { Normal: 1.5, Ice: 1.5, Dark: 1.5, Steel: 1.5, Poison: 0.65, Flying: 0.65, Psychic: 0.65, Bug: 0.65, Fairy: 0.65, Ghost: 0.4 },
+        Poison:   { Grass: 1.5, Fairy: 1.5, Poison: 0.65, Ground: 0.65, Ghost: 0.65, Steel: 0.4 },
+        Ground:   { Fire: 1.5, Electric: 1.5, Poison: 1.5, Steel: 1.5, Grass: 0.65, Bug: 0.65, Flying: 0.4 },
+        Flying:   { Grass: 1.5, Fighting: 1.5, Bug: 1.5, Electric: 0.65, Steel: 0.65 },
+        Psychic:  { Fighting: 1.5, Poison: 1.5, Psychic: 0.65, Steel: 0.65, Dark: 0.4 },
+        Bug:      { Grass: 1.5, Psychic: 1.5, Dark: 1.5, Fire: 0.65, Fighting: 0.65, Flying: 0.65, Ghost: 0.65, Steel: 0.65, Fairy: 0.65 },
+        Ghost:    { Psychic: 1.5, Ghost: 1.5, Dark: 0.65, Normal: 0.4 },
+        Dragon:   { Dragon: 1.5, Steel: 0.65, Fairy: 0.4 },
+        Dark:     { Psychic: 1.5, Ghost: 1.5, Fighting: 0.65, Dark: 0.65, Fairy: 0.65 },
+        Steel:    { Ice: 1.5, Fairy: 1.5, Fire: 0.65, Water: 0.65, Electric: 0.65, Steel: 0.65 },
+        Fairy:    { Fighting: 1.5, Dragon: 1.5, Dark: 1.5, Fire: 0.65, Poison: 0.65, Steel: 0.65 },
+        Normal:   { Steel: 0.65, Ghost: 0.4 }
+      };
+
+      const FOODS = [
+        { id: 'oran',     name: 'Oran Berry',    icon: '🫐', desc: 'Crisp classic berry',    cost: 3 },
+        { id: 'poffin',   name: 'Spicy Poffin',  icon: '🥐', desc: 'Bold & fiery pastry',    cost: 3 },
+        { id: 'puff',     name: 'Sweet Puff',    icon: '🧁', desc: 'Fluffy sugary treat',    cost: 3 },
+        { id: 'curry',    name: 'Savory Curry',  icon: '🍛', desc: 'Rich hearty bowl',       cost: 3 },
+        { id: 'malasada', name: 'Frost Malasada',icon: '🍩', desc: 'Cool & tangy donut',     cost: 3 }
+      ];
+
+      const EVO_ITEMS = [
+        { id: 'thunder_stone', name: 'Thunder Stone', icon: '⚡', cost: 25, desc: 'Evolves Pikachu or Eevee (Jolteon)' },
+        { id: 'water_stone',   name: 'Water Stone',   icon: '💧', cost: 25, desc: 'Evolves Eevee (Vaporeon) or Poliwhirl' },
+        { id: 'fire_stone',    name: 'Fire Stone',    icon: '🔥', cost: 25, desc: 'Evolves Eevee (Flareon), Vulpix, or Growlithe' },
+        { id: 'leaf_stone',    name: 'Leaf Stone',    icon: '🍃', cost: 25, desc: 'Evolves Eevee into Leafeon' },
+        { id: 'ice_stone',     name: 'Ice Stone',     icon: '❄️', cost: 25, desc: 'Evolves Eevee into Glaceon' },
+        { id: 'sun_stone',     name: 'Sun Stone',     icon: '☀️', cost: 30, desc: 'Evolves Eevee into Espeon' },
+        { id: 'moon_stone',    name: 'Moon Stone',    icon: '🌙', cost: 30, desc: 'Evolves Eevee (Umbreon) or Jigglypuff' },
+        { id: 'shiny_stone',   name: 'Shiny Stone',   icon: '✨', cost: 30, desc: 'Evolves Eevee into Sylveon' },
+        { id: 'link_cable',    name: 'Link Cable',    icon: '🔗', cost: 35, desc: 'Evolves Haunter or Kadabra' },
+        { id: 'metal_coat',    name: 'Metal Coat',    icon: '🛡️', cost: 35, desc: 'Evolves Scyther into Scizor' }
+      ];
+
+      const MOVES_BY_TYPE = {
+        Electric: [{ name: 'Thunder Shock', type: 'Electric', power: 40 }, { name: 'Spark', type: 'Electric', power: 58 }, { name: 'Thunderbolt', type: 'Electric', power: 78 }],
+        Normal:   [{ name: 'Quick Attack', type: 'Normal', power: 42 }, { name: 'Swift', type: 'Normal', power: 56 }, { name: 'Body Slam', type: 'Normal', power: 75 }],
+        Fire:     [{ name: 'Ember', type: 'Fire', power: 42 }, { name: 'Flame Wheel', type: 'Fire', power: 60 }, { name: 'Flamethrower', type: 'Fire', power: 80 }],
+        Water:    [{ name: 'Water Gun', type: 'Water', power: 42 }, { name: 'Bubble Beam', type: 'Water', power: 60 }, { name: 'Surf', type: 'Water', power: 80 }],
+        Grass:    [{ name: 'Vine Whip', type: 'Grass', power: 42 }, { name: 'Razor Leaf', type: 'Grass', power: 58 }, { name: 'Energy Ball', type: 'Grass', power: 78 }],
+        Ice:      [{ name: 'Powder Snow', type: 'Ice', power: 42 }, { name: 'Ice Shard', type: 'Ice', power: 56 }, { name: 'Ice Beam', type: 'Ice', power: 80 }],
+        Fighting: [{ name: 'Karate Chop', type: 'Fighting', power: 46 }, { name: 'Force Palm', type: 'Fighting', power: 62 }, { name: 'Aura Sphere', type: 'Fighting', power: 80 }],
+        Poison:   [{ name: 'Poison Sting', type: 'Poison', power: 38 }, { name: 'Sludge', type: 'Poison', power: 60 }, { name: 'Sludge Bomb', type: 'Poison', power: 78 }],
+        Ground:   [{ name: 'Mud Slap', type: 'Ground', power: 40 }, { name: 'Bulldoze', type: 'Ground', power: 60 }, { name: 'Earthquake', type: 'Ground', power: 84 }],
+        Flying:   [{ name: 'Gust', type: 'Flying', power: 42 }, { name: 'Aerial Ace', type: 'Flying', power: 60 }, { name: 'Air Slash', type: 'Flying', power: 76 }],
+        Psychic:  [{ name: 'Confusion', type: 'Psychic', power: 45 }, { name: 'Psybeam', type: 'Psychic', power: 62 }, { name: 'Psychic', type: 'Psychic', power: 82 }],
+        Bug:      [{ name: 'Bug Bite', type: 'Bug', power: 45 }, { name: 'X-Scissor', type: 'Bug', power: 68 }, { name: 'Bug Buzz', type: 'Bug', power: 78 }],
+        Ghost:    [{ name: 'Lick', type: 'Ghost', power: 40 }, { name: 'Shadow Sneak', type: 'Ghost', power: 56 }, { name: 'Shadow Ball', type: 'Ghost', power: 80 }],
+        Dragon:   [{ name: 'Twister', type: 'Dragon', power: 44 }, { name: 'Dragon Breath', type: 'Dragon', power: 62 }, { name: 'Dragon Claw', type: 'Dragon', power: 80 }],
+        Dark:     [{ name: 'Bite', type: 'Dark', power: 48 }, { name: 'Feint Attack', type: 'Dark', power: 60 }, { name: 'Dark Pulse', type: 'Dark', power: 78 }],
+        Steel:    [{ name: 'Metal Claw', type: 'Steel', power: 48 }, { name: 'Bullet Punch', type: 'Steel', power: 62 }, { name: 'Flash Cannon', type: 'Steel', power: 80 }],
+        Fairy:    [{ name: 'Fairy Wind', type: 'Fairy', power: 42 }, { name: 'Draining Kiss', type: 'Fairy', power: 58 }, { name: 'Moonblast', type: 'Fairy', power: 82 }]
+      };
+
+      const TRAINING_ROUTINES = [
+        { id: 'sprint',  name: 'Sprint Dash',      anim: 'anim-sprint',  prop: '💨', stat: 'spd', gain: [2, 3], msg: 'dashed through the speed cones!' },
+        { id: 'lift',    name: 'Boulder Lift',     anim: 'anim-lift',    prop: '🪨', stat: 'atk', gain: [2, 3], msg: 'lifted heavy boulders!' },
+        { id: 'guard',   name: 'Iron Guard Drill', anim: 'anim-guard',   prop: '🛡️', stat: 'def', gain: [2, 3], msg: 'hardened its defensive stance!' },
+        { id: 'circuit', name: 'Vitality Circuit', anim: 'anim-circuit', prop: '✨', stat: 'hp',  gain: [3, 5], msg: 'crushed an endurance circuit!' }
+      ];
+
+      const TRAINERS = [
+        { title: 'Youngster Joey',    tier: 1 },
+        { title: 'Lass Maya',         tier: 1 },
+        { title: 'Bug Catcher Leo',   tier: 1 },
+        { title: 'Hiker Brockton',    tier: 2 },
+        { title: 'Hex Maniac Luna',   tier: 2 },
+        { title: 'Ace Trainer Kai',   tier: 3 },
+        { title: 'Veteran Elena',     tier: 3 },
+        { title: 'Champion Cynthia',  tier: 4 }
+      ];
+
+      // Broad 58-Pokémon roster including Pikachu, Eevee + all 8 Eeveelutions, starters, and fan favorites
+      const SPECIES = {
+        // Pikachu line
+        25:  { id: 25,  name: 'Pikachu',    types: ['Electric'],           hp: 35, atk: 55, def: 40, spd: 90, fav: 'puff',     dislike: 'curry',    tier: 1, evoItems: { thunder_stone: 26 } },
+        26:  { id: 26,  name: 'Raichu',     types: ['Electric'],           hp: 60, atk: 90, def: 55, spd: 110,fav: 'poffin',   dislike: 'oran',     tier: 3 },
+
+        // Eevee & all 8 Eeveelutions
+        133: { id: 133, name: 'Eevee',      types: ['Normal'],             hp: 55, atk: 55, def: 50, spd: 55, fav: 'puff',     dislike: 'poffin',   tier: 1,
+               evoItems: { water_stone: 134, thunder_stone: 135, fire_stone: 136, sun_stone: 196, moon_stone: 197, leaf_stone: 470, ice_stone: 471, shiny_stone: 700 } },
+        134: { id: 134, name: 'Vaporeon',   types: ['Water'],              hp: 130,atk: 85, def: 75, spd: 65, fav: 'curry',    dislike: 'poffin',   tier: 3 },
+        135: { id: 135, name: 'Jolteon',    types: ['Electric'],           hp: 65, atk: 95, def: 65, spd: 130,fav: 'poffin',   dislike: 'curry',    tier: 3 },
+        136: { id: 136, name: 'Flareon',    types: ['Fire'],               hp: 65, atk: 120,def: 75, spd: 65, fav: 'poffin',   dislike: 'malasada', tier: 3 },
+        196: { id: 196, name: 'Espeon',     types: ['Psychic'],            hp: 65, atk: 115,def: 70, spd: 110,fav: 'puff',     dislike: 'curry',    tier: 3 },
+        197: { id: 197, name: 'Umbreon',    types: ['Dark'],               hp: 95, atk: 70, def: 115,spd: 65, fav: 'curry',    dislike: 'puff',     tier: 3 },
+        470: { id: 470, name: 'Leafeon',    types: ['Grass'],              hp: 65, atk: 110,def: 110,spd: 95, fav: 'oran',     dislike: 'poffin',   tier: 3 },
+        471: { id: 471, name: 'Glaceon',    types: ['Ice'],                hp: 65, atk: 115,def: 100,spd: 65, fav: 'malasada', dislike: 'poffin',   tier: 3 },
+        700: { id: 700, name: 'Sylveon',    types: ['Fairy'],              hp: 95, atk: 95, def: 95, spd: 60, fav: 'puff',     dislike: 'poffin',   tier: 3 },
+
+        // Kanto Starters
+        1:   { id: 1,   name: 'Bulbasaur',  types: ['Grass', 'Poison'],    hp: 45, atk: 55, def: 55, spd: 45, fav: 'oran',     dislike: 'poffin',   tier: 1, evoLevel: 12, evoTo: 2 },
+        2:   { id: 2,   name: 'Ivysaur',    types: ['Grass', 'Poison'],    hp: 60, atk: 70, def: 70, spd: 60, fav: 'oran',     dislike: 'poffin',   tier: 2, evoLevel: 24, evoTo: 3 },
+        3:   { id: 3,   name: 'Venusaur',   types: ['Grass', 'Poison'],    hp: 80, atk: 92, def: 90, spd: 80, fav: 'oran',     dislike: 'malasada', tier: 3 },
+
+        4:   { id: 4,   name: 'Charmander', types: ['Fire'],               hp: 39, atk: 56, def: 45, spd: 65, fav: 'poffin',   dislike: 'malasada', tier: 1, evoLevel: 12, evoTo: 5 },
+        5:   { id: 5,   name: 'Charmeleon', types: ['Fire'],               hp: 58, atk: 72, def: 60, spd: 80, fav: 'poffin',   dislike: 'malasada', tier: 2, evoLevel: 24, evoTo: 6 },
+        6:   { id: 6,   name: 'Charizard',  types: ['Fire', 'Flying'],     hp: 78, atk: 98, def: 82, spd: 100,fav: 'poffin',   dislike: 'malasada', tier: 3 },
+
+        7:   { id: 7,   name: 'Squirtle',   types: ['Water'],              hp: 44, atk: 50, def: 65, spd: 43, fav: 'curry',    dislike: 'poffin',   tier: 1, evoLevel: 12, evoTo: 8 },
+        8:   { id: 8,   name: 'Wartortle',  types: ['Water'],              hp: 59, atk: 64, def: 80, spd: 58, fav: 'curry',    dislike: 'poffin',   tier: 2, evoLevel: 24, evoTo: 9 },
+        9:   { id: 9,   name: 'Blastoise',  types: ['Water'],              hp: 79, atk: 85, def: 100,spd: 78, fav: 'curry',    dislike: 'puff',     tier: 3 },
+
+        // Classic Item-Evo Lines
+        37:  { id: 37,  name: 'Vulpix',     types: ['Fire'],               hp: 38, atk: 50, def: 50, spd: 65, fav: 'puff',     dislike: 'curry',    tier: 1, evoItems: { fire_stone: 38 } },
+        38:  { id: 38,  name: 'Ninetales',  types: ['Fire'],               hp: 73, atk: 82, def: 85, spd: 100,fav: 'poffin',   dislike: 'curry',    tier: 3 },
+
+        39:  { id: 39,  name: 'Jigglypuff', types: ['Normal', 'Fairy'],    hp: 95, atk: 45, def: 30, spd: 25, fav: 'puff',     dislike: 'poffin',   tier: 1, evoItems: { moon_stone: 40 } },
+        40:  { id: 40,  name: 'Wigglytuff', types: ['Normal', 'Fairy'],    hp: 130,atk: 75, def: 55, spd: 45, fav: 'puff',     dislike: 'curry',    tier: 3 },
+
+        58:  { id: 58,  name: 'Growlithe',  types: ['Fire'],               hp: 55, atk: 70, def: 48, spd: 60, fav: 'curry',    dislike: 'malasada', tier: 1, evoItems: { fire_stone: 59 } },
+        59:  { id: 59,  name: 'Arcanine',   types: ['Fire'],               hp: 90, atk: 105,def: 80, spd: 95, fav: 'curry',    dislike: 'puff',     tier: 3 },
+
+        60:  { id: 60,  name: 'Poliwag',    types: ['Water'],              hp: 40, atk: 50, def: 40, spd: 90, fav: 'malasada', dislike: 'poffin',   tier: 1, evoLevel: 14, evoTo: 61 },
+        61:  { id: 61,  name: 'Poliwhirl',  types: ['Water'],              hp: 65, atk: 65, def: 65, spd: 90, fav: 'curry',    dislike: 'poffin',   tier: 2, evoItems: { water_stone: 62 } },
+        62:  { id: 62,  name: 'Poliwrath',  types: ['Water', 'Fighting'],  hp: 90, atk: 90, def: 95, spd: 70, fav: 'curry',    dislike: 'puff',     tier: 3 },
+
+        63:  { id: 63,  name: 'Abra',       types: ['Psychic'],            hp: 25, atk: 75, def: 35, spd: 90, fav: 'puff',     dislike: 'poffin',   tier: 1, evoLevel: 12, evoTo: 64 },
+        64:  { id: 64,  name: 'Kadabra',    types: ['Psychic'],            hp: 40, atk: 95, def: 50, spd: 105,fav: 'puff',     dislike: 'curry',    tier: 2, evoItems: { link_cable: 65 } },
+        65:  { id: 65,  name: 'Alakazam',   types: ['Psychic'],            hp: 55, atk: 120,def: 65, spd: 120,fav: 'puff',     dislike: 'curry',    tier: 3 },
+
+        92:  { id: 92,  name: 'Gastly',     types: ['Ghost', 'Poison'],    hp: 30, atk: 75, def: 35, spd: 80, fav: 'malasada', dislike: 'oran',     tier: 1, evoLevel: 14, evoTo: 93 },
+        93:  { id: 93,  name: 'Haunter',    types: ['Ghost', 'Poison'],    hp: 45, atk: 95, def: 50, spd: 95, fav: 'malasada', dislike: 'oran',     tier: 2, evoItems: { link_cable: 94 } },
+        94:  { id: 94,  name: 'Gengar',     types: ['Ghost', 'Poison'],    hp: 60, atk: 120,def: 68, spd: 110,fav: 'malasada', dislike: 'oran',     tier: 3 },
+
+        123: { id: 123, name: 'Scyther',    types: ['Bug', 'Flying'],      hp: 70, atk: 100,def: 80, spd: 105,fav: 'oran',     dislike: 'puff',     tier: 2, evoItems: { metal_coat: 212 } },
+        212: { id: 212, name: 'Scizor',     types: ['Bug', 'Steel'],       hp: 70, atk: 120,def: 100,spd: 65, fav: 'curry',    dislike: 'puff',     tier: 3 },
+
+        // Magikarp & Pseudo-Legendaries & Fan Favorites
+        129: { id: 129, name: 'Magikarp',   types: ['Water'],              hp: 25, atk: 20, def: 55, spd: 80, fav: 'oran',     dislike: 'poffin',   tier: 1, evoLevel: 15, evoTo: 130 },
+        130: { id: 130, name: 'Gyarados',   types: ['Water', 'Flying'],    hp: 95, atk: 115,def: 88, spd: 81, fav: 'curry',    dislike: 'puff',     tier: 3 },
+
+        131: { id: 131, name: 'Lapras',     types: ['Water', 'Ice'],       hp: 120,atk: 85, def: 88, spd: 60, fav: 'malasada', dislike: 'poffin',   tier: 3 },
+        143: { id: 143, name: 'Snorlax',    types: ['Normal'],             hp: 145,atk: 100,def: 85, spd: 30, fav: 'curry',    dislike: 'malasada', tier: 3 },
+
+        147: { id: 147, name: 'Dratini',    types: ['Dragon'],             hp: 41, atk: 60, def: 48, spd: 50, fav: 'malasada', dislike: 'poffin',   tier: 1, evoLevel: 18, evoTo: 148 },
+        148: { id: 148, name: 'Dragonair',  types: ['Dragon'],             hp: 61, atk: 80, def: 68, spd: 70, fav: 'malasada', dislike: 'curry',    tier: 2, evoLevel: 30, evoTo: 149 },
+        149: { id: 149, name: 'Dragonite',  types: ['Dragon', 'Flying'],   hp: 91, atk: 120,def: 95, spd: 80, fav: 'oran',     dislike: 'poffin',   tier: 3 },
+
+        // Johto / Hoenn / Sinnoh / Kalos / Alola favorites
+        155: { id: 155, name: 'Cyndaquil',  types: ['Fire'],               hp: 39, atk: 58, def: 46, spd: 65, fav: 'poffin',   dislike: 'malasada', tier: 1, evoLevel: 12, evoTo: 156 },
+        156: { id: 156, name: 'Quilava',    types: ['Fire'],               hp: 58, atk: 74, def: 62, spd: 80, fav: 'poffin',   dislike: 'malasada', tier: 2, evoLevel: 24, evoTo: 157 },
+        157: { id: 157, name: 'Typhlosion', types: ['Fire'],               hp: 78, atk: 100,def: 82, spd: 100,fav: 'poffin',   dislike: 'malasada', tier: 3 },
+
+        280: { id: 280, name: 'Ralts',      types: ['Psychic', 'Fairy'],   hp: 32, atk: 45, def: 35, spd: 40, fav: 'puff',     dislike: 'poffin',   tier: 1, evoLevel: 14, evoTo: 281 },
+        281: { id: 281, name: 'Kirlia',     types: ['Psychic', 'Fairy'],   hp: 44, atk: 65, def: 48, spd: 55, fav: 'puff',     dislike: 'poffin',   tier: 2, evoLevel: 24, evoTo: 282 },
+        282: { id: 282, name: 'Gardevoir',  types: ['Psychic', 'Fairy'],   hp: 70, atk: 112,def: 85, spd: 85, fav: 'puff',     dislike: 'curry',    tier: 3 },
+
+        443: { id: 443, name: 'Gible',      types: ['Dragon', 'Ground'],   hp: 58, atk: 70, def: 45, spd: 42, fav: 'curry',    dislike: 'malasada', tier: 1, evoLevel: 18, evoTo: 444 },
+        444: { id: 444, name: 'Gabite',     types: ['Dragon', 'Ground'],   hp: 68, atk: 90, def: 65, spd: 82, fav: 'curry',    dislike: 'malasada', tier: 2, evoLevel: 30, evoTo: 445 },
+        445: { id: 445, name: 'Garchomp',   types: ['Dragon', 'Ground'],   hp: 102,atk: 122,def: 92, spd: 102,fav: 'poffin',   dislike: 'malasada', tier: 3 },
+
+        447: { id: 447, name: 'Riolu',      types: ['Fighting'],           hp: 40, atk: 68, def: 40, spd: 60, fav: 'poffin',   dislike: 'puff',     tier: 1, evoLevel: 16, evoTo: 448 },
+        448: { id: 448, name: 'Lucario',    types: ['Fighting', 'Steel'],  hp: 70, atk: 110,def: 72, spd: 90, fav: 'curry',    dislike: 'puff',     tier: 3 },
+
+        656: { id: 656, name: 'Froakie',    types: ['Water'],              hp: 41, atk: 58, def: 42, spd: 71, fav: 'malasada', dislike: 'poffin',   tier: 1, evoLevel: 12, evoTo: 657 },
+        657: { id: 657, name: 'Frogadier',  types: ['Water'],              hp: 54, atk: 75, def: 54, spd: 97, fav: 'malasada', dislike: 'poffin',   tier: 2, evoLevel: 24, evoTo: 658 },
+        658: { id: 658, name: 'Greninja',   types: ['Water', 'Dark'],      hp: 72, atk: 100,def: 69, spd: 122,fav: 'curry',    dislike: 'puff',     tier: 3 },
+
+        722: { id: 722, name: 'Rowlet',     types: ['Grass', 'Flying'],    hp: 68, atk: 55, def: 55, spd: 42, fav: 'oran',     dislike: 'poffin',   tier: 1, evoLevel: 12, evoTo: 723 },
+        723: { id: 723, name: 'Dartrix',    types: ['Grass', 'Flying'],    hp: 78, atk: 75, def: 72, spd: 52, fav: 'oran',     dislike: 'curry',    tier: 2, evoLevel: 24, evoTo: 724 },
+        724: { id: 724, name: 'Decidueye',  types: ['Grass', 'Ghost'],     hp: 78, atk: 105,def: 85, spd: 70, fav: 'oran',     dislike: 'poffin',   tier: 3 },
+
+        778: { id: 778, name: 'Mimikyu',    types: ['Ghost', 'Fairy'],     hp: 55, atk: 90, def: 85, spd: 96, fav: 'puff',     dislike: 'poffin',   tier: 2 }
+      };
+
+      const SPECIES_IDS = Object.keys(SPECIES).map(Number);
+
+      /* =====================================================================
+         3. SPRITE HELPER (Modern Colorful Pixel Sprites + Offline SVG Fallback)
+      ===================================================================== */
+      function getSpriteUrl(speciesId, animated = true) {
+        if (animated && speciesId <= 649) {
+          return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${speciesId}.gif`;
+        }
+        return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${speciesId}.png`;
+      }
+
+      function getFallbackSvgDataUri(speciesId) {
+        const sp = SPECIES[speciesId] || { name: '?', types: ['Normal'] };
+        const label = sp.name.slice(0, 3).toUpperCase();
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+          <circle cx="48" cy="48" r="40" fill="#ef4444" stroke="#0f172a" stroke-width="6"/>
+          <path d="M8 48 A40 40 0 0 0 88 48 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/>
+          <line x1="8" y1="48" x2="88" y2="48" stroke="#0f172a" stroke-width="6"/>
+          <circle cx="48" cy="48" r="13" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+          <text x="48" y="84" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="800" fill="#0f172a">${label}</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      }
+
+      function setImgSprite(imgEl, speciesId, preferAnimated = true) {
+        if (!imgEl) return;
+        const primary = getSpriteUrl(speciesId, preferAnimated);
+        const secondary = getSpriteUrl(speciesId, false);
+        imgEl.dataset.fallbackStage = '0';
+        imgEl.onerror = () => {
+          if (imgEl.dataset.fallbackStage === '0' && primary !== secondary) {
+            imgEl.dataset.fallbackStage = '1';
+            imgEl.src = secondary;
+          } else if (imgEl.dataset.fallbackStage !== '2') {
+            imgEl.dataset.fallbackStage = '2';
+            imgEl.src = getFallbackSvgDataUri(speciesId);
+          }
+        };
+        imgEl.src = primary;
+      }
+
+      /* =====================================================================
+         4. POKEMON INSTANCE FACTORY & STAT FORMULAS
+      ===================================================================== */
+      function uid() {
+        return 'pk_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+      }
+
+      function xpForNextLevel(level) {
+        return Math.floor(25 + level * level * 4.5);
+      }
+
+      function computeStats(mon) {
+        const sp = SPECIES[mon.speciesId];
+        const lv = mon.level;
+        const bonus = mon.bonus || { hp: 0, atk: 0, def: 0, spd: 0 };
+        const maxHp = Math.floor((sp.hp * 0.45 + lv * 2.4) + 12) + bonus.hp;
+        const atk   = Math.floor((sp.atk * 0.32 + lv * 1.4) + 5) + bonus.atk;
+        const def   = Math.floor((sp.def * 0.32 + lv * 1.3) + 5) + bonus.def;
+        const spd   = Math.floor((sp.spd * 0.32 + lv * 1.3) + 5) + bonus.spd;
+        return { maxHp, atk, def, spd, power: Math.round((maxHp + atk * 1.4 + def * 1.2 + spd * 1.1) / 3.5) };
+      }
+
+      function getMovesForMon(mon) {
+        const sp = SPECIES[mon.speciesId];
+        const moves = [];
+        const t1 = sp.types[0];
+        const t2 = sp.types[1];
+        const pool1 = MOVES_BY_TYPE[t1] || MOVES_BY_TYPE.Normal;
+        moves.push(pool1[0]);
+        if (mon.level >= 10) moves.push(pool1[1]);
+        if (mon.level >= 20) moves.push(pool1[2]);
+        if (t2 && MOVES_BY_TYPE[t2]) {
+          moves.push(MOVES_BY_TYPE[t2][mon.level >= 16 ? 1 : 0]);
+        } else {
+          moves.push(MOVES_BY_TYPE.Normal[mon.level >= 14 ? 1 : 0]);
+        }
+        // Deduplicate by name & ensure 2-4 moves
+        const seen = new Set();
+        const unique = moves.filter(m => {
+          if (seen.has(m.name)) return false;
+          seen.add(m.name);
+          return true;
+        });
+        while (unique.length < 3) {
+          const fallback = MOVES_BY_TYPE.Normal[unique.length % MOVES_BY_TYPE.Normal.length];
+          if (!seen.has(fallback.name)) {
+            seen.add(fallback.name);
+            unique.push(fallback);
+          } else {
+            break;
+          }
+        }
+        return unique.slice(0, 4);
+      }
+
+      function createPokemon(speciesId, level = 5) {
+        const mon = {
+          uid: uid(),
+          speciesId,
+          level,
+          xp: 0,
+          hp: 1,
+          hunger: 15,      // 0 = full, 100 = starving
+          happiness: 85,   // 0 = miserable, 100 = ecstatic
+          bonus: { hp: 0, atk: 0, def: 0, spd: 0 },
+          knownFav: false,
+          caughtAt: Date.now()
+        };
+        const st = computeStats(mon);
+        mon.hp = st.maxHp;
+        return mon;
+      }
+
+      /* =====================================================================
+         5. STATE & PERSISTENCE (Safe localStorage + iOS Bridge Ready)
+      ===================================================================== */
+      const STORAGE_KEY = 'pokewalker_modern_v1';
+      const MAX_BOX_SLOTS = 10;
+
+      function createDefaultState() {
+        const starter1 = createPokemon(25, 5);   // Pikachu
+        const starter2 = createPokemon(133, 5);  // Eevee
+        return {
+          version: 1,
+          stepsToday: 2500,
+          totalSteps: 2500,
+          stepRemainder: 0,
+          points: 45, // Starting WP so user can immediately test Train, Eat, Bath, and Encounters
+          activeUid: starter1.uid,
+          pcBox: [starter1, starter2],
+          bag: { thunder_stone: 0, water_stone: 0, fire_stone: 0, leaf_stone: 0, ice_stone: 0, sun_stone: 0, moon_stone: 0, shiny_stone: 0, link_cable: 0, metal_coat: 0 },
+          logs: [
+            { t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), msg: 'Welcome! Pikachu & Eevee joined your PokéWalker.' }
+          ]
+        };
+      }
+
+      let state = loadState();
+      let busyAnim = false;
+      let battle = null; // Active battle object or null
+      let activeTab = 'box';
+      let animTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.pcBox) && parsed.pcBox.length > 0) {
+              return parsed;
+            }
+          }
+        } catch (_) {}
+        return createDefaultState();
+      }
+
+      let scriptableSavePending = false;
+      function notifyScriptableSave() {
+        if (!window.__POKEWALKER_SCRIPTABLE__ || scriptableSavePending) return;
+        scriptableSavePending = true;
+        setTimeout(() => {
+          scriptableSavePending = false;
+          try {
+            const ifr = document.createElement('iframe');
+            ifr.style.display = 'none';
+            ifr.src = 'pokewalker://save?t=' + Date.now();
+            document.body.appendChild(ifr);
+            setTimeout(() => ifr.remove(), 120);
+          } catch (_) {}
+        }, 60);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+        notifyScriptableSave();
+      }
+
+      function getActiveMon() {
+        let mon = state.pcBox.find(p => p.uid === state.activeUid);
+        if (!mon && state.pcBox.length > 0) {
+          mon = state.pcBox[0];
+          state.activeUid = mon.uid;
+        }
+        return mon;
+      }
+
+      function addLog(msg) {
+        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        state.logs.unshift({ t, msg });
+        if (state.logs.length > 35) state.logs.pop();
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      function spawnParticles(symbols, count = 6, colorClass = 'text-white') {
+        const layer = document.getElementById('particle-layer');
+        for (let i = 0; i < count; i++) {
+          const p = document.createElement('div');
+          p.className = `particle ${colorClass}`;
+          p.textContent = Array.isArray(symbols) ? symbols[i % symbols.length] : symbols;
+          p.style.left = (25 + Math.random() * 50) + '%';
+          p.style.top = (35 + Math.random() * 35) + '%';
+          p.style.fontSize = (14 + Math.random() * 12) + 'px';
+          p.style.animationDelay = (i * 0.1) + 's';
+          layer.appendChild(p);
+          setTimeout(() => p.remove(), 1450);
+        }
+      }
+
+      /* =====================================================================
+         6. MODAL SYSTEM (Zero alert/confirm/prompt)
+      ===================================================================== */
+      function openModal({ title, bodyHtml, actions = [], closable = true }) {
+        const backdrop = document.getElementById('modal-backdrop');
+        document.getElementById('modal-title').textContent = title;
+        const modalBodyEl = document.getElementById('modal-body');
+        modalBodyEl.innerHTML = bodyHtml;
+        modalBodyEl.querySelectorAll('img[data-species-id]').forEach(img => {
+          setImgSprite(img, Number(img.dataset.speciesId), img.dataset.anim === '1');
+        });
+        const actEl = document.getElementById('modal-actions');
+        actEl.innerHTML = '';
+
+        const closeX = document.getElementById('modal-close-x');
+        closeX.style.display = closable ? 'block' : 'none';
+        closeX.onclick = closable ? closeModal : null;
+
+        actions.forEach(a => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = a.label;
+          btn.className = a.cls || 'px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition';
+          btn.addEventListener('click', () => {
+            Sound.click();
+            if (a.onClick) a.onClick();
+            if (a.close !== false) closeModal();
+          });
+          actEl.appendChild(btn);
+        });
+
+        backdrop.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        document.getElementById('modal-backdrop').classList.add('hidden');
+      }
+
+      /* =====================================================================
+         7. STEP BANKING & PASSIVE / SLEEP TIME SIMULATION
+      ===================================================================== */
+      function addSteps(delta) {
+        delta = Math.max(0, Math.floor(delta));
+        if (!delta) return;
+        state.stepsToday += delta;
+        state.totalSteps += delta;
+        const pool = state.stepRemainder + delta;
+        const earned = Math.floor(pool / 100); // 10,000 steps = 100 WP -> 100 steps = 1 WP
+        state.stepRemainder = pool % 100;
+        if (earned > 0) {
+          state.points += earned;
+          Sound.step();
+          addLog(`Walked +${delta.toLocaleString()} steps → banked +${earned} WP!`);
+          showToast(`+${delta.toLocaleString()} steps (+${earned} WP)`);
+        } else {
+          Sound.click();
+          showToast(`+${delta} steps logged`);
+        }
+        saveState();
+        renderAll();
+      }
+
+
+
+      /* =====================================================================
+         8. RUNAWAY MECHANIC
+      ===================================================================== */
+      function checkRunaway(mon) {
+        if (!mon || battle) return false;
+        // Runs away if happiness hits 0 OR hunger hits 100 while happiness is low (<= 20)
+        if (mon.happiness <= 0 || (mon.hunger >= 100 && mon.happiness <= 20)) {
+          const sp = SPECIES[mon.speciesId];
+          Sound.alert();
+          state.pcBox = state.pcBox.filter(p => p.uid !== mon.uid);
+          addLog(`💔 ${sp.name} ran away due to low care stats!`);
+
+          if (state.pcBox.length > 0) {
+            state.activeUid = state.pcBox[0].uid;
+            saveState();
+            renderAll();
+            openModal({
+              title: `💔 ${sp.name} Ran Away!`,
+              closable: false,
+              bodyHtml: `
+                <div class="flex flex-col items-center text-center gap-3">
+                  <img data-species-id="${sp.id}" src="" class="pixel-sprite w-20 h-20 opacity-60 grayscale" alt="${sp.name}" />
+                  <p class="text-slate-300"><strong>${sp.name}</strong> became too unhappy or hungry and ran off into the wild.</p>
+                  <p class="text-xs text-sky-300"><strong>${SPECIES[state.pcBox[0].speciesId].name}</strong> stepped forward from your PC Box as your active partner.</p>
+                </div>
+              `,
+              actions: [{ label: 'Continue', cls: 'px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold' }]
+            });
+          } else {
+            // Rescue starter picker so player is never soft-locked
+            saveState();
+            renderAll();
+            openRescueStarterModal(sp.name);
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function openRescueStarterModal(lostName) {
+        const starters = [25, 133, 1, 4, 7];
+        const cards = starters.map(id => {
+          const sp = SPECIES[id];
+          return `
+            <button type="button" data-rescue-id="${id}" class="rescue-pick flex flex-col items-center p-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+              <img data-species-id="${id}" src="" class="pixel-sprite w-14 h-14 object-contain" alt="${sp.name}" />
+              <span class="text-xs font-bold text-white mt-1">${sp.name}</span>
+            </button>
+          `;
+        }).join('');
+
+        openModal({
+          title: `💔 ${lostName} Ran Away!`,
+          closable: false,
+          bodyHtml: `
+            <p class="text-slate-300 text-xs leading-relaxed">Your last Pokémon ran away from neglect. Professor Willow brought a new partner to help you start fresh—pick one below:</p>
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-2">${cards}</div>
+          `,
+          actions: []
+        });
+
+        document.querySelectorAll('.rescue-pick').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.rescueId);
+            const fresh = createPokemon(id, 5);
+            state.pcBox.push(fresh);
+            state.activeUid = fresh.uid;
+            addLog(`🎁 Professor Willow gifted you a new ${SPECIES[id].name}!`);
+            Sound.levelUp();
+            saveState();
+            closeModal();
+            renderAll();
+          });
+        });
+      }
+
+      /* =====================================================================
+         9. CARE ACTIONS: TRAIN, EAT (5 FOODS), BATH
+      ===================================================================== */
+      function ensureAwakeAndIdle(cost) {
+        if (busyAnim || battle) return false;
+        if (state.points < cost) {
+          Sound.alert();
+          showToast(`Need ${cost} WP! Walk more or use +Steps in Widget & Sim.`);
+          return false;
+        }
+        return true;
+      }
+
+      function runStageAnimation({ animClass, prop, banner, stageClass, duration = 1700, particles = [], onDone }) {
+        busyAnim = true;
+        const sprite = document.getElementById('stage-sprite');
+        const bannerEl = document.getElementById('activity-banner');
+        const propEl = document.getElementById('care-prop');
+        const vp = document.getElementById('stage-viewport');
+
+        sprite.className = `pixel-sprite w-28 h-28 sm:w-32 sm:h-32 object-contain drop-shadow-lg ${animClass}`;
+        bannerEl.textContent = banner;
+        bannerEl.classList.remove('hidden');
+        if (prop) {
+          propEl.textContent = prop;
+          propEl.classList.remove('hidden');
+        }
+        if (stageClass) {
+          vp.classList.remove('stage-day', 'stage-battle', 'stage-bath');
+          vp.classList.add(stageClass);
+        }
+        if (particles.length) spawnParticles(particles, 7);
+
+        clearTimeout(animTimer);
+        animTimer = setTimeout(() => {
+          busyAnim = false;
+          bannerEl.classList.add('hidden');
+          propEl.classList.add('hidden');
+          if (onDone) onDone();
+          renderAll();
+        }, duration);
+      }
+
+      function doTrain() {
+        const COST = 5;
+        if (!ensureAwakeAndIdle(COST)) return;
+        const mon = getActiveMon();
+        const sp = SPECIES[mon.speciesId];
+        const routine = TRAINING_ROUTINES[Math.floor(Math.random() * TRAINING_ROUTINES.length)];
+
+        state.points -= COST;
+        Sound.train();
+
+        const gain = routine.gain[0] + Math.floor(Math.random() * (routine.gain[1] - routine.gain[0] + 1));
+        mon.bonus[routine.stat] = (mon.bonus[routine.stat] || 0) + gain;
+        if (routine.stat === 'hp') mon.hp += gain;
+
+        mon.hunger = Math.min(100, mon.hunger + 14);
+        mon.happiness = Math.max(0, mon.happiness - 12);
+
+        const xpGain = 10 + Math.floor(mon.level * 1.5);
+
+        runStageAnimation({
+          animClass: routine.anim,
+          prop: routine.prop,
+          banner: `${routine.name} (+${gain} ${routine.stat.toUpperCase()})`,
+          particles: ['💪', '⚡', `+${gain}`],
+          duration: 1600,
+          onDone: () => {
+            addLog(`🏋️ ${sp.name} ${routine.msg} (+${gain} ${routine.stat.toUpperCase()}, +${xpGain} XP)`);
+            showToast(`${routine.name}: +${gain} ${routine.stat.toUpperCase()}!`);
+            grantXp(mon, xpGain);
+            saveState();
+            checkRunaway(mon);
+          }
+        });
+      }
+
+      function doEat(foodId) {
+        const food = FOODS.find(f => f.id === foodId);
+        if (!food || !ensureAwakeAndIdle(food.cost)) return;
+        const mon = getActiveMon();
+        const sp = SPECIES[mon.speciesId];
+        const st = computeStats(mon);
+
+        state.points -= food.cost;
+        Sound.eat();
+        document.getElementById('food-drawer').classList.add('hidden');
+
+        let hungerDrop = 22, happyDelta = 6, healPct = 0.15, reaction = '😋 Tasty!', particles = ['😋', food.icon];
+        if (sp.fav === food.id) {
+          hungerDrop = 36; happyDelta = 18; healPct = 0.32;
+          reaction = `❤️ ${sp.name} LOVED ${food.name}!`;
+          particles = ['❤️', '✨', food.icon];
+          mon.knownFav = true;
+        } else if (sp.dislike === food.id) {
+          hungerDrop = 12; happyDelta = -4; healPct = 0.05;
+          reaction = `😖 ${sp.name} disliked ${food.name}...`;
+          particles = ['😖', '💧'];
+        }
+
+        mon.hunger = Math.max(0, mon.hunger - hungerDrop);
+        mon.happiness = Math.max(0, Math.min(100, mon.happiness + happyDelta));
+        mon.hp = Math.min(st.maxHp, mon.hp + Math.max(3, Math.round(st.maxHp * healPct)));
+
+        runStageAnimation({
+          animClass: 'anim-eat',
+          prop: food.icon,
+          banner: reaction,
+          particles,
+          duration: 1400,
+          onDone: () => {
+            addLog(`🍱 Fed ${food.name} to ${sp.name} — ${reaction}`);
+            showToast(reaction);
+            saveState();
+            checkRunaway(mon);
+          }
+        });
+      }
+
+      function doBath() {
+        const COST = 4;
+        if (!ensureAwakeAndIdle(COST)) return;
+        const mon = getActiveMon();
+        const sp = SPECIES[mon.speciesId];
+        const st = computeStats(mon);
+
+        state.points -= COST;
+        Sound.bath();
+
+        mon.happiness = Math.min(100, mon.happiness + 25);
+        mon.hp = Math.min(st.maxHp, mon.hp + Math.max(2, Math.round(st.maxHp * 0.15)));
+
+        runStageAnimation({
+          animClass: 'anim-bath',
+          prop: '🫧',
+          banner: `Bubble Bath (+25 Happiness!)`,
+          stageClass: 'stage-bath',
+          particles: ['🫧', '✨', '💖', '🫧'],
+          duration: 1600,
+          onDone: () => {
+            addLog(`🫧 Gave ${sp.name} a sparkling bath (+25 Happiness).`);
+            showToast(`${sp.name} is squeaky clean! (+25 Happiness)`);
+            saveState();
+          }
+        });
+      }
+
+      /* =====================================================================
+         10. XP, LEVELING, EVOLUTION CONFIRMATION & EVO ITEMS SHOP
+      ===================================================================== */
+      function grantXp(mon, amount) {
+        mon.xp += amount;
+        let leveled = false;
+        while (mon.xp >= xpForNextLevel(mon.level)) {
+          mon.xp -= xpForNextLevel(mon.level);
+          mon.level += 1;
+          leveled = true;
+          const st = computeStats(mon);
+          mon.hp = Math.min(st.maxHp, mon.hp + 5);
+        }
+        if (leveled) {
+          Sound.levelUp();
+          const sp = SPECIES[mon.speciesId];
+          addLog(`⭐ ${sp.name} grew to Level ${mon.level}!`);
+          showToast(`⭐ ${sp.name} reached Lv. ${mon.level}!`);
+          // Check level-based evolution
+          if (sp.evoLevel && mon.level >= sp.evoLevel && sp.evoTo) {
+            setTimeout(() => promptEvolution(mon, sp.evoTo, null), 400);
+          }
+        }
+      }
+
+      function promptEvolution(mon, targetSpeciesId, usedItemId) {
+        const curSp = SPECIES[mon.speciesId];
+        const nextSp = SPECIES[targetSpeciesId];
+        if (!nextSp) return;
+
+        const itemObj = usedItemId ? EVO_ITEMS.find(i => i.id === usedItemId) : null;
+        const reasonText = itemObj
+          ? `Using <strong>${itemObj.icon} ${itemObj.name}</strong> will evolve your <strong>${curSp.name}</strong> into <strong>${nextSp.name}</strong>!`
+          : `<strong>${curSp.name}</strong> reached Lv. ${mon.level} and is ready to evolve into <strong>${nextSp.name}</strong>!`;
+
+        openModal({
+          title: '✨ Evolution Ready!',
+          bodyHtml: `
+            <div class="flex flex-col items-center gap-3 text-center">
+              <div class="flex items-center justify-center gap-4 py-2">
+                <div class="flex flex-col items-center">
+                  <img data-species-id="${curSp.id}" src="" class="pixel-sprite w-20 h-20 object-contain" alt="${curSp.name}" />
+                  <span class="text-xs font-bold text-slate-300 mt-1">${curSp.name}</span>
+                </div>
+                <span class="text-2xl text-amber-300 font-black">➜</span>
+                <div class="flex flex-col items-center">
+                  <img data-species-id="${nextSp.id}" src="" class="pixel-sprite w-20 h-20 object-contain anim-evo" alt="${nextSp.name}" />
+                  <span class="text-xs font-extrabold text-amber-300 mt-1">${nextSp.name}</span>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${reasonText}</p>
+              <p class="text-[11px] text-slate-400">Would you like to confirm this evolution?</p>
+            </div>
+          `,
+          actions: [
+            {
+              label: 'Not Yet',
+              cls: 'px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition'
+            },
+            {
+              label: `✨ Evolve to ${nextSp.name}`,
+              cls: 'px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-110 text-slate-950 text-xs font-extrabold transition',
+              onClick: () => {
+                if (usedItemId) {
+                  if ((state.bag[usedItemId] || 0) <= 0) {
+                    showToast('Evolution item missing!');
+                    return;
+                  }
+                  state.bag[usedItemId] -= 1;
+                }
+                mon.speciesId = targetSpeciesId;
+                mon.knownFav = false;
+                const newSt = computeStats(mon);
+                mon.hp = newSt.maxHp;
+                mon.happiness = Math.min(100, mon.happiness + 15);
+                Sound.evolve();
+                spawnParticles(['✨', '⭐', '🎉'], 10, 'text-amber-300');
+                addLog(`✨ ${curSp.name} evolved into ${nextSp.name}!`);
+                showToast(`✨ Congratulations! ${curSp.name} evolved into ${nextSp.name}!`);
+                saveState();
+                renderAll();
+              }
+            }
+          ]
+        });
+      }
+
+      function buyEvoItem(itemId) {
+        const item = EVO_ITEMS.find(i => i.id === itemId);
+        if (!item) return;
+        if (state.points < item.cost) {
+          Sound.alert();
+          showToast(`Need ${item.cost} WP to buy ${item.name}!`);
+          return;
+        }
+        state.points -= item.cost;
+        state.bag[itemId] = (state.bag[itemId] || 0) + 1;
+        Sound.step();
+        addLog(`💎 Bought ${item.name} (-${item.cost} WP).`);
+        showToast(`Bought ${item.icon} ${item.name}!`);
+        saveState();
+        renderAll();
+      }
+
+      function useEvoItemMenu(itemId) {
+        const item = EVO_ITEMS.find(i => i.id === itemId);
+        if (!item || (state.bag[itemId] || 0) <= 0) return;
+
+        const eligible = state.pcBox.filter(mon => {
+          const sp = SPECIES[mon.speciesId];
+          return sp.evoItems && sp.evoItems[itemId];
+        });
+
+        if (eligible.length === 0) {
+          showToast(`No Pokémon in your PC Box can use ${item.name}.`);
+          return;
+        }
+
+        if (eligible.length === 1) {
+          const mon = eligible[0];
+          promptEvolution(mon, SPECIES[mon.speciesId].evoItems[itemId], itemId);
+          return;
+        }
+
+        const listHtml = eligible.map(mon => {
+          const sp = SPECIES[mon.speciesId];
+          const target = SPECIES[sp.evoItems[itemId]];
+          return `
+            <button type="button" data-use-uid="${mon.uid}" class="evo-target-btn w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+              <div class="flex items-center gap-2.5">
+                <img data-species-id="${sp.id}" src="" class="pixel-sprite w-10 h-10" alt="${sp.name}" />
+                <div class="text-left">
+                  <div class="text-xs font-bold text-white">${sp.name} <span class="text-sky-300">Lv.${mon.level}</span></div>
+                  <div class="text-[11px] text-amber-300">→ ${target.name}</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-emerald-300">Select</span>
+            </button>
+          `;
+        }).join('');
+
+        openModal({
+          title: `Use ${item.icon} ${item.name}`,
+          bodyHtml: `<p class="text-xs text-slate-400">Choose which Pokémon to evolve:</p><div class="space-y-2">${listHtml}</div>`,
+          actions: [{ label: 'Cancel' }]
+        });
+
+        document.querySelectorAll('.evo-target-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mon = state.pcBox.find(p => p.uid === btn.dataset.useUid);
+            closeModal();
+            if (mon) promptEvolution(mon, SPECIES[mon.speciesId].evoItems[itemId], itemId);
+          });
+        });
+      }
+
+      /* =====================================================================
+         11. ENCOUNTERS: WILD POKEMON & TRAINER BATTLES (LIGHT TURN-BASED)
+      ===================================================================== */
+      function pickScaledEnemySpecies(activeLevel, isTrainer) {
+        // Scale tier pool with active Pokémon's level/strength
+        let maxTier = 1;
+        if (activeLevel >= 12) maxTier = 2;
+        if (activeLevel >= 22) maxTier = 3;
+
+        const candidates = SPECIES_IDS.filter(id => {
+          const sp = SPECIES[id];
+          if (isTrainer && activeLevel >= 16) return sp.tier >= 2 && sp.tier <= maxTier;
+          return sp.tier <= maxTier;
+        });
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      function startEncounter(isTrainer) {
+        const cost = isTrainer ? 15 : 10;
+        if (!ensureAwakeAndIdle(cost)) return;
+
+        const mon = getActiveMon();
+        if (mon.hp <= 1) {
+          showToast('Your Pokémon is too weak! Eat or take a Bath to heal first.');
+          return;
+        }
+
+        state.points -= cost;
+        document.getElementById('food-drawer').classList.add('hidden');
+
+        // Difficulty scales with active Pokémon's level and trained power
+        const activeSt = computeStats(mon);
+        const powerBonus = Math.floor((activeSt.power - 35) / 15);
+        const minLv = Math.max(2, mon.level + (isTrainer ? 0 : -2) + Math.max(0, powerBonus));
+        const maxLv = Math.max(minLv + 1, mon.level + (isTrainer ? 3 : 1) + Math.max(0, powerBonus));
+        const enemyLv = minLv + Math.floor(Math.random() * (maxLv - minLv + 1));
+
+        const enemySpeciesId = pickScaledEnemySpecies(mon.level, isTrainer);
+        const enemyMon = createPokemon(enemySpeciesId, enemyLv);
+        const trainer = isTrainer ? TRAINERS[Math.min(TRAINERS.length - 1, Math.floor((mon.level / 8) + Math.random() * 3))] : null;
+
+        battle = {
+          isTrainer,
+          trainer,
+          enemy: enemyMon,
+          busy: false,
+          log: isTrainer
+            ? `${trainer.title} challenged you with ${SPECIES[enemySpeciesId].name} (Lv. ${enemyLv})!`
+            : `A wild ${SPECIES[enemySpeciesId].name} (Lv. ${enemyLv}) appeared!`
+        };
+
+        Sound.train();
+        addLog(isTrainer ? `🧢 Trainer Battle vs ${trainer.title}'s ${SPECIES[enemySpeciesId].name}!` : `🌿 Encountered wild ${SPECIES[enemySpeciesId].name} (Lv. ${enemyLv})!`);
+        saveState();
+        renderAll();
+      }
+
+      function typeMultiplier(moveType, defenderTypes) {
+        const row = TYPE_CHART[moveType] || {};
+        let mult = 1;
+        defenderTypes.forEach(dt => {
+          if (row[dt] !== undefined) mult *= row[dt];
+        });
+        return mult;
+      }
+
+      function calcDamage(attacker, defender, move, isPlayerAttacker) {
+        const aSt = computeStats(attacker);
+        const dSt = computeStats(defender);
+        const aSp = SPECIES[attacker.speciesId];
+        const dSp = SPECIES[defender.speciesId];
+
+        const stab = aSp.types.includes(move.type) ? 1.2 : 1.0;
+        const mult = typeMultiplier(move.type, dSp.types);
+        // Care debuff if player's Pokémon is very hungry or unhappy
+        let careMult = 1.0;
+        if (isPlayerAttacker && (attacker.hunger >= 80 || attacker.happiness <= 20)) {
+          careMult = 0.82;
+        }
+        const rand = 0.88 + Math.random() * 0.22;
+        const base = (((2 * attacker.level / 5 + 2) * move.power * (aSt.atk / Math.max(1, dSt.def))) / 28 + 2);
+        return { dmg: Math.max(2, Math.round(base * stab * mult * careMult * rand)), mult };
+      }
+
+      function animateBattleSprite(id, cls) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('anim-lunge-right', 'anim-lunge-left', 'anim-hit');
+        void el.offsetWidth;
+        el.classList.add(cls);
+      }
+
+      function executeBattleMove(moveIndex) {
+        if (!battle || battle.busy) return;
+        battle.busy = true;
+
+        const player = getActiveMon();
+        const enemy = battle.enemy;
+        const pMoves = getMovesForMon(player);
+        const eMoves = getMovesForMon(enemy);
+        const pMove = pMoves[moveIndex] || pMoves[0];
+        const eMove = eMoves[Math.floor(Math.random() * eMoves.length)];
+
+        const pSpeed = computeStats(player).spd;
+        const eSpeed = computeStats(enemy).spd;
+        const playerFirst = pSpeed >= eSpeed;
+
+        const runStrike = (isPlayer, move, nextStep) => {
+          const atkMon = isPlayer ? player : enemy;
+          const defMon = isPlayer ? enemy : player;
+          const { dmg, mult } = calcDamage(atkMon, defMon, move, isPlayer);
+
+          animateBattleSprite(isPlayer ? 'battle-player-sprite' : 'battle-enemy-sprite', isPlayer ? 'anim-lunge-right' : 'anim-lunge-left');
+          setTimeout(() => {
+            animateBattleSprite(isPlayer ? 'battle-enemy-sprite' : 'battle-player-sprite', 'anim-hit');
+            if (mult > 1.1) Sound.superHit(); else Sound.hit();
+
+            defMon.hp = Math.max(0, defMon.hp - dmg);
+            const effText = mult > 1.1 ? ' Super effective!' : (mult < 0.85 ? ' Not very effective...' : '');
+            battle.log = `${isPlayer ? SPECIES[player.speciesId].name : SPECIES[enemy.speciesId].name} used ${move.name} (-${dmg} HP)!${effText}`;
+            renderBattleOnly();
+
+            setTimeout(() => {
+              if (enemy.hp <= 0) {
+                finishBattle('win');
+              } else if (player.hp <= 0) {
+                finishBattle('lose');
+              } else if (nextStep) {
+                nextStep();
+              } else {
+                battle.busy = false;
+                renderBattleOnly();
+              }
+            }, 650);
+          }, 220);
+        };
+
+        if (playerFirst) {
+          runStrike(true, pMove, () => runStrike(false, eMove, null));
+        } else {
+          runStrike(false, eMove, () => runStrike(true, pMove, null));
+        }
+      }
+
+      function attemptCatch() {
+        if (!battle || battle.busy || battle.isTrainer) return;
+        battle.busy = true;
+
+        const enemy = battle.enemy;
+        const eSt = computeStats(enemy);
+        const eSp = SPECIES[enemy.speciesId];
+        const hpRatio = enemy.hp / Math.max(1, eSt.maxHp);
+
+        // Higher catch rate when enemy HP is lower
+        const tierPenalty = eSp.tier === 3 ? 0.18 : (eSp.tier === 2 ? 0.08 : 0);
+        const catchChance = Math.min(0.92, Math.max(0.22, (1 - hpRatio * 0.68) - tierPenalty));
+
+        const ballEl = document.getElementById('pokeball-anim');
+        const enemySprite = document.getElementById('battle-enemy-sprite');
+        enemySprite.classList.add('opacity-20');
+        ballEl.classList.remove('hidden');
+        battle.log = `Throwing Poké Ball at ${eSp.name}... (${Math.round(catchChance * 100)}% odds)`;
+        Sound.click();
+        renderBattleOnly();
+
+        setTimeout(() => {
+          ballEl.classList.add('hidden');
+          enemySprite.classList.remove('opacity-20');
+          if (Math.random() <= catchChance) {
+            Sound.catchSuccess();
+            finishBattle('caught');
+          } else {
+            Sound.alert();
+            battle.log = `Oh no! ${eSp.name} broke free and counter-attacked!`;
+            renderBattleOnly();
+            // Enemy gets a free counter-attack
+            setTimeout(() => {
+              const player = getActiveMon();
+              const eMoves = getMovesForMon(enemy);
+              const eMove = eMoves[Math.floor(Math.random() * eMoves.length)];
+              const { dmg } = calcDamage(enemy, player, eMove, false);
+              animateBattleSprite('battle-player-sprite', 'anim-hit');
+              Sound.hit();
+              player.hp = Math.max(0, player.hp - dmg);
+              battle.log = `${eSp.name} used ${eMove.name} (-${dmg} HP)!`;
+              renderBattleOnly();
+              setTimeout(() => {
+                if (player.hp <= 0) finishBattle('lose');
+                else {
+                  battle.busy = false;
+                  renderBattleOnly();
+                }
+              }, 600);
+            }, 650);
+          }
+        }, 1250);
+      }
+
+      function finishBattle(outcome) {
+        const player = getActiveMon();
+        const enemy = battle.enemy;
+        const isTrainer = battle.isTrainer;
+        const trainerTitle = battle.trainer ? battle.trainer.title : '';
+        const eSp = SPECIES[enemy.speciesId];
+
+        // All encounters increase hunger and decrease happiness
+        player.hunger = Math.min(100, player.hunger + (isTrainer ? 18 : 15));
+        player.happiness = Math.max(0, player.happiness - (isTrainer ? 12 : 10));
+
+        battle = null;
+
+        if (outcome === 'win') {
+          const baseXp = Math.round((22 + enemy.level * 11) * (isTrainer ? 1.8 : 1.0));
+          const bonusWp = isTrainer ? 5 : 0;
+          if (bonusWp) state.points += bonusWp;
+          addLog(`🏆 Defeated ${isTrainer ? trainerTitle + "'s " : 'wild '}${eSp.name}! (+${baseXp} XP${bonusWp ? ', +' + bonusWp + ' WP' : ''})`);
+          showToast(`Victory! +${baseXp} XP${bonusWp ? ' & +' + bonusWp + ' WP' : ''}`);
+          grantXp(player, baseXp);
+        } else if (outcome === 'caught') {
+          // Restore enemy HP on capture
+          enemy.hp = computeStats(enemy).maxHp;
+          enemy.hunger = 25;
+          enemy.happiness = 70;
+          handleCapturedPokemon(enemy);
+        } else if (outcome === 'lose') {
+          player.hp = 1;
+          player.happiness = Math.max(0, player.happiness - 5);
+          addLog(`😵 ${SPECIES[player.speciesId].name} fainted and retreated!`);
+          showToast('Defeated! Heal & care for your Pokémon.');
+        } else if (outcome === 'flee') {
+          addLog(`🏃 Escaped from ${isTrainer ? trainerTitle : 'wild ' + eSp.name}.`);
+          showToast('Got away safely!');
+        }
+
+        saveState();
+        renderAll();
+        checkRunaway(player);
+      }
+
+      function handleCapturedPokemon(caughtMon) {
+        const sp = SPECIES[caughtMon.speciesId];
+        if (state.pcBox.length < MAX_BOX_SLOTS) {
+          state.pcBox.push(caughtMon);
+          addLog(`🔴 Caught ${sp.name} (Lv. ${caughtMon.level})! Added to PC Box.`);
+          saveState();
+          renderAll();
+
+          openModal({
+            title: `🔴 Gotcha! ${sp.name} Caught!`,
+            bodyHtml: `
+              <div class="flex flex-col items-center text-center gap-3">
+                <img data-species-id="${sp.id}" data-anim="1" src="" class="pixel-sprite w-24 h-24 object-contain anim-idle" alt="${sp.name}" />
+                <p class="text-sm text-slate-200"><strong>${sp.name}</strong> (Lv. ${caughtMon.level}) was added to your PC Box (${state.pcBox.length}/${MAX_BOX_SLOTS}).</p>
+              </div>
+            `,
+            actions: [
+              { label: 'Keep in PC Box' },
+              {
+                label: `Switch to ${sp.name}`,
+                cls: 'px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition',
+                onClick: () => {
+                  state.activeUid = caughtMon.uid;
+                  addLog(`🔄 Switched active Pokémon to ${sp.name}.`);
+                  saveState();
+                  renderAll();
+                }
+              }
+            ]
+          });
+        } else {
+          // PC Box Full (10/10): offer swap-out or release caught
+          const rows = state.pcBox.map(m => {
+            const mSp = SPECIES[m.speciesId];
+            return `
+              <button type="button" data-replace-uid="${m.uid}" class="replace-box-btn w-full flex items-center justify-between p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-400/50 transition">
+                <div class="flex items-center gap-2">
+                  <img data-species-id="${mSp.id}" src="" class="pixel-sprite w-9 h-9" alt="${mSp.name}" />
+                  <div class="text-left">
+                    <div class="text-xs font-bold text-white">${mSp.name} <span class="text-sky-300">Lv.${m.level}</span></div>
+                    <div class="text-[10px] text-slate-400">${m.uid === state.activeUid ? 'Active Partner' : 'In Box'}</div>
+                  </div>
+                </div>
+                <span class="text-[11px] font-bold text-rose-300">Release</span>
+              </button>
+            `;
+          }).join('');
+
+          openModal({
+            title: `📦 PC Box Full (10/10)!`,
+            bodyHtml: `
+              <p class="text-xs text-slate-300">You caught <strong>${sp.name} (Lv. ${caughtMon.level})</strong>, but your 10-slot PC Box is full. Choose a Pokémon to release to make room, or let ${sp.name} go:</p>
+              <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">${rows}</div>
+            `,
+            actions: [
+              {
+                label: `Let ${sp.name} Go`,
+                onClick: () => {
+                  addLog(`PC Box full — released wild ${sp.name}.`);
+                  saveState();
+                  renderAll();
+                }
+              }
+            ]
+          });
+
+          document.querySelectorAll('.replace-box-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const targetUid = btn.dataset.replaceUid;
+              const idx = state.pcBox.findIndex(p => p.uid === targetUid);
+              if (idx !== -1) {
+                const removedName = SPECIES[state.pcBox[idx].speciesId].name;
+                state.pcBox.splice(idx, 1, caughtMon);
+                if (state.activeUid === targetUid) state.activeUid = caughtMon.uid;
+                addLog(`📦 Released ${removedName} to store ${sp.name} (Lv. ${caughtMon.level}).`);
+                showToast(`${sp.name} added to PC Box!`);
+                saveState();
+                closeModal();
+                renderAll();
+              }
+            });
+          });
+        }
+      }
+
+      /* =====================================================================
+         12. PC BOX MANAGEMENT MODAL
+      ===================================================================== */
+      function openBoxMonModal(monUid) {
+        if (battle) {
+          showToast('Finish your battle before switching Pokémon!');
+          return;
+        }
+        const mon = state.pcBox.find(p => p.uid === monUid);
+        if (!mon) return;
+        const sp = SPECIES[mon.speciesId];
+        const st = computeStats(mon);
+        const isActive = mon.uid === state.activeUid;
+        const favFood = FOODS.find(f => f.id === sp.fav);
+
+        let evoNote = 'Fully evolved';
+        if (sp.evoLevel && sp.evoTo) {
+          evoNote = `Evolves to ${SPECIES[sp.evoTo].name} at Lv. ${sp.evoLevel}`;
+        } else if (sp.evoItems) {
+          const itemNames = Object.keys(sp.evoItems).map(k => EVO_ITEMS.find(i => i.id === k)?.name).filter(Boolean);
+          evoNote = `Item Evo: ${itemNames.slice(0, 3).join(', ')}${itemNames.length > 3 ? ` (+${itemNames.length - 3} more)` : ''}`;
+        }
+
+        const actions = [];
+        if (!isActive) {
+          actions.push({
+            label: 'Release',
+            cls: 'px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-xs font-bold transition',
+            onClick: () => {
+              state.pcBox = state.pcBox.filter(p => p.uid !== mon.uid);
+              addLog(`Released ${sp.name} from PC Box.`);
+              saveState();
+              renderAll();
+            }
+          });
+          actions.push({
+            label: 'Set as Active',
+            cls: 'px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold transition',
+            onClick: () => {
+              state.activeUid = mon.uid;
+              addLog(`🔄 Switched active partner to ${sp.name} (Lv. ${mon.level}).`);
+              showToast(`${sp.name} is now your active partner!`);
+              saveState();
+              renderAll();
+            }
+          });
+        } else {
+          actions.push({ label: 'Close' });
+        }
+
+        openModal({
+          title: `${sp.name} • Lv. ${mon.level}`,
+          bodyHtml: `
+            <div class="flex items-center gap-4">
+              <div class="w-20 h-20 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
+                <img data-species-id="${sp.id}" data-anim="1" src="" class="pixel-sprite w-16 h-16 object-contain" alt="${sp.name}" />
+              </div>
+              <div class="space-y-1 text-xs">
+                <div class="flex gap-1">${sp.types.map(t => `<span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${TYPE_COLORS[t] || ''}">${t}</span>`).join('')}</div>
+                <div class="text-slate-300">HP: <strong>${mon.hp}/${st.maxHp}</strong> • PWR: <strong class="text-amber-300">${st.power}</strong></div>
+                <div class="text-slate-300">ATK <strong>${st.atk}</strong> • DEF <strong>${st.def}</strong> • SPD <strong>${st.spd}</strong></div>
+                <div class="text-slate-400">Favorite Food: <strong class="text-amber-300">${mon.knownFav && favFood ? favFood.icon + ' ' + favFood.name : 'Undiscovered'}</strong></div>
+              </div>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5 text-xs text-slate-300 flex justify-between">
+              <span>🍖 Hunger: <strong>${mon.hunger}%</strong></span>
+              <span>😊 Happy: <strong>${mon.happiness}%</strong></span>
+            </div>
+            <div class="text-[11px] text-sky-300">${evoNote}</div>
+          `,
+          actions
+        });
+      }
+
+      /* =====================================================================
+         13. RENDER FUNCTIONS
+      ===================================================================== */
+      function renderBattleOnly() {
+        if (!battle) return;
+        const player = getActiveMon();
+        const enemy = battle.enemy;
+        const pSt = computeStats(player);
+        const eSt = computeStats(enemy);
+        const pSp = SPECIES[player.speciesId];
+        const eSp = SPECIES[enemy.speciesId];
+
+        document.getElementById('battle-enemy-name').textContent = battle.isTrainer ? `${eSp.name}` : `Wild ${eSp.name}`;
+        document.getElementById('battle-enemy-lvl').textContent = `Lv. ${enemy.level}`;
+        document.getElementById('battle-enemy-tag').textContent = battle.isTrainer ? battle.trainer.title.toUpperCase() : 'WILD';
+        document.getElementById('battle-enemy-hptext').textContent = `${enemy.hp} / ${eSt.maxHp}`;
+        document.getElementById('battle-enemy-hpbar').style.width = `${Math.max(0, (enemy.hp / Math.max(1, eSt.maxHp)) * 100)}%`;
+
+        document.getElementById('battle-player-name').textContent = pSp.name;
+        document.getElementById('battle-player-lvl').textContent = `Lv. ${player.level}`;
+        document.getElementById('battle-player-hptext').textContent = `${player.hp} / ${pSt.maxHp}`;
+        document.getElementById('battle-player-hpbar').style.width = `${Math.max(0, (player.hp / Math.max(1, pSt.maxHp)) * 100)}%`;
+
+        document.getElementById('battle-log').textContent = battle.log;
+
+        const movesEl = document.getElementById('battle-moves');
+        const moves = getMovesForMon(player);
+        movesEl.innerHTML = '';
+        moves.forEach((m, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = battle.busy;
+          btn.className = 'p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-slate-700 text-left transition active:scale-95';
+          btn.innerHTML = `
+            <div class="text-xs font-bold text-white truncate">${m.name}</div>
+            <div class="flex items-center justify-between mt-0.5">
+              <span class="text-[10px] px-1.5 py-0.2 rounded border ${TYPE_COLORS[m.type] || ''}">${m.type}</span>
+              <span class="text-[10px] text-slate-400 font-semibold">PWR ${m.power}</span>
+            </div>
+          `;
+          btn.addEventListener('click', () => executeBattleMove(idx));
+          movesEl.appendChild(btn);
+        });
+
+        const catchBtn = document.getElementById('btn-catch');
+        const catchLabel = document.getElementById('btn-catch-label');
+        catchBtn.disabled = battle.busy || battle.isTrainer;
+        catchLabel.textContent = battle.isTrainer ? "Trainer's Pokémon" : 'Throw Poké Ball';
+        document.getElementById('btn-flee').disabled = battle.busy;
+      }
+
+      function renderAll() {
+        const mon = getActiveMon();
+        if (!mon) return;
+        const sp = SPECIES[mon.speciesId];
+        const st = computeStats(mon);
+        const xpNeed = xpForNextLevel(mon.level);
+
+        // Header (HanziRogue-style Brand/Mode Badge & Compact Battle HUD) & Steps
+        document.getElementById('hdr-points').textContent = state.points;
+        const hdrBrand = document.getElementById('hdr-brand-bar');
+        const hdrBattle = document.getElementById('hdr-battle-hud');
+        const hdrModeBadge = document.getElementById('hdr-mode-badge');
+        if (battle) {
+          hdrBrand.classList.add('hidden');
+          hdrBattle.classList.remove('hidden');
+          document.getElementById('hdr-battle-type').textContent = battle.isTrainer ? 'TRAINER' : 'WILD';
+          document.getElementById('hdr-battle-summary').textContent = `${sp.name} Lv.${mon.level} vs ${SPECIES[battle.enemy.speciesId].name} Lv.${battle.enemy.level}`;
+        } else {
+          hdrBrand.classList.remove('hidden');
+          hdrBattle.classList.add('hidden');
+          if (mon.happiness <= 20 || mon.hunger >= 80) {
+            hdrModeBadge.textContent = 'ALERT';
+            hdrModeBadge.className = 'px-2 py-0.5 rounded-md bg-rose-500/25 border border-rose-400/45 text-rose-200 text-[10px] font-extrabold uppercase tracking-wider shrink-0 animate-pulse';
+          } else {
+            hdrModeBadge.textContent = 'READY';
+            hdrModeBadge.className = 'px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0';
+          }
+        }
+        document.getElementById('shop-points').textContent = state.points;
+        document.getElementById('stat-steps').textContent = state.stepsToday.toLocaleString();
+        document.getElementById('stat-total-steps').textContent = state.totalSteps.toLocaleString();
+        document.getElementById('steps-to-next').textContent = 100 - state.stepRemainder;
+        document.getElementById('bar-steps').style.width = `${Math.min(100, (state.stepsToday / 10000) * 100)}%`;
+
+        // Pills
+        const danger = (mon.happiness <= 20 || mon.hunger >= 80);
+        document.getElementById('runaway-pill').classList.toggle('hidden', !danger);
+
+        // Stage Header
+        document.getElementById('active-name').textContent = sp.name;
+        document.getElementById('active-level').textContent = `Lv. ${mon.level}`;
+        document.getElementById('active-types').innerHTML = sp.types
+          .map(t => `<span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${TYPE_COLORS[t] || ''}">${t}</span>`)
+          .join('');
+
+        // Level-up Evo Ready Button (if player previously clicked "Not Yet")
+        const canLevelEvo = Boolean(sp.evoLevel && mon.level >= sp.evoLevel && sp.evoTo && !battle);
+        document.getElementById('btn-evo-ready').classList.toggle('hidden', !canLevelEvo);
+
+        // Stage Viewport Mode
+        const vp = document.getElementById('stage-viewport');
+        const viewCare = document.getElementById('view-care');
+        const viewBattle = document.getElementById('view-battle');
+        const battleCtrl = document.getElementById('battle-controls');
+        const careCtrl = document.getElementById('care-controls');
+
+        if (battle) {
+          vp.classList.remove('stage-day', 'stage-bath');
+          vp.classList.add('stage-battle');
+          viewCare.classList.add('hidden');
+          viewBattle.classList.remove('hidden');
+          battleCtrl.classList.remove('hidden');
+          careCtrl.classList.add('hidden');
+
+          setImgSprite(document.getElementById('battle-player-sprite'), mon.speciesId, true);
+          setImgSprite(document.getElementById('battle-enemy-sprite'), battle.enemy.speciesId, true);
+          renderBattleOnly();
+        } else {
+          viewBattle.classList.add('hidden');
+          viewCare.classList.remove('hidden');
+          battleCtrl.classList.add('hidden');
+          careCtrl.classList.remove('hidden');
+
+          if (!busyAnim) {
+            vp.classList.remove('stage-day', 'stage-battle', 'stage-bath');
+            vp.classList.add('stage-day');
+
+            const sprite = document.getElementById('stage-sprite');
+            sprite.className = 'pixel-sprite w-28 h-28 sm:w-32 sm:h-32 object-contain drop-shadow-lg anim-idle';
+            setImgSprite(sprite, mon.speciesId, true);
+          }
+
+          // Caption
+          let caption = `${sp.name} is excited to walk with you!`;
+          if (mon.happiness <= 20) caption = `⚠️ ${sp.name} looks miserable and might run away!`;
+          else if (mon.hunger >= 80) caption = `⚠️ ${sp.name} is starving! Feed it soon!`;
+          else if (mon.happiness >= 85 && mon.hunger <= 30) caption = `✨ ${sp.name} is thriving and full of energy!`;
+          document.getElementById('stage-caption').textContent = caption;
+        }
+
+        // Vitals
+        const hpPct = Math.round((mon.hp / Math.max(1, st.maxHp)) * 100);
+        document.getElementById('vital-hp-text').textContent = `${mon.hp}/${st.maxHp}`;
+        document.getElementById('vital-hp-bar').style.width = `${hpPct}%`;
+
+        document.getElementById('vital-xp-text').textContent = `${mon.xp}/${xpNeed}`;
+        document.getElementById('vital-xp-bar').style.width = `${Math.min(100, Math.round((mon.xp / Math.max(1, xpNeed)) * 100))}%`;
+
+        document.getElementById('vital-hunger-text').textContent = `${mon.hunger}%`;
+        const hBar = document.getElementById('vital-hunger-bar');
+        hBar.style.width = `${mon.hunger}%`;
+        hBar.className = `h-full transition-all duration-300 ${mon.hunger >= 80 ? 'bg-rose-500' : (mon.hunger >= 55 ? 'bg-amber-400' : 'bg-orange-400')}`;
+
+        document.getElementById('vital-happy-text').textContent = `${mon.happiness}%`;
+        const hapBar = document.getElementById('vital-happy-bar');
+        hapBar.style.width = `${mon.happiness}%`;
+        hapBar.className = `h-full transition-all duration-300 ${mon.happiness <= 25 ? 'bg-rose-500' : (mon.happiness <= 50 ? 'bg-amber-400' : 'bg-pink-400')}`;
+
+        // Stats strip
+        document.getElementById('stat-atk').textContent = st.atk;
+        document.getElementById('stat-def').textContent = st.def;
+        document.getElementById('stat-spd').textContent = st.spd;
+        document.getElementById('stat-pwr').textContent = st.power;
+
+        const evoInfo = document.getElementById('evo-info-text');
+        if (sp.evoLevel && sp.evoTo) {
+          evoInfo.innerHTML = `Evolves at <strong class="text-sky-300">Lv. ${sp.evoLevel}</strong> → ${SPECIES[sp.evoTo].name}`;
+        } else if (sp.evoItems) {
+          const keys = Object.keys(sp.evoItems);
+          const firstItem = EVO_ITEMS.find(i => i.id === keys[0]);
+          evoInfo.innerHTML = keys.length > 1
+            ? `Evolves with <strong class="text-amber-300">${keys.length} Evo Stones</strong>`
+            : `Evolves with <strong class="text-amber-300">${firstItem ? firstItem.name : 'Evo Item'}</strong>`;
+        } else {
+          evoInfo.innerHTML = `<span class="text-emerald-400 font-semibold">Final Evolution</span>`;
+        }
+
+        // Food Drawer
+        const favObj = FOODS.find(f => f.id === sp.fav);
+        document.getElementById('food-hint').textContent = mon.knownFav && favObj ? `Favorite: ${favObj.icon} ${favObj.name}` : 'Favorite: Try foods to discover!';
+        const foodGrid = document.getElementById('food-grid');
+        foodGrid.innerHTML = '';
+        FOODS.forEach(f => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'flex flex-col items-center p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-center transition active:scale-95';
+          btn.innerHTML = `<span class="text-lg">${f.icon}</span><span class="text-[10px] font-bold text-white leading-tight mt-0.5">${f.name}</span>`;
+          btn.addEventListener('click', () => doEat(f.id));
+          foodGrid.appendChild(btn);
+        });
+
+        // PC Box
+        document.getElementById('box-count-tab').textContent = state.pcBox.length;
+        document.getElementById('box-capacity-badge').textContent = `${state.pcBox.length} / ${MAX_BOX_SLOTS}`;
+        const boxGrid = document.getElementById('pc-box-grid');
+        boxGrid.innerHTML = '';
+        for (let i = 0; i < MAX_BOX_SLOTS; i++) {
+          const p = state.pcBox[i];
+          if (p) {
+            const pSp = SPECIES[p.speciesId];
+            const isAct = p.uid === state.activeUid;
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = `flex items-center gap-2.5 p-2 rounded-xl border text-left transition ${isAct ? 'bg-sky-500/15 border-sky-400/60 shadow-sm' : 'bg-slate-950/60 hover:bg-slate-800/80 border-slate-800'}`;
+            card.innerHTML = `
+              <img data-box-sprite="${pSp.id}" src="" class="pixel-sprite w-11 h-11 object-contain shrink-0" alt="${pSp.name}" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold text-white truncate">${pSp.name}</span>
+                  ${isAct ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-400 text-slate-950 font-extrabold">ACT</span>' : ''}
+                </div>
+                <div class="text-[10px] text-slate-400">Lv. ${p.level} • 😊${p.happiness}%</div>
+              </div>
+            `;
+            setImgSprite(card.querySelector('img[data-box-sprite]'), pSp.id, false);
+            card.addEventListener('click', () => openBoxMonModal(p.uid));
+            boxGrid.appendChild(card);
+          } else {
+            const empty = document.createElement('div');
+            empty.className = 'flex items-center justify-center p-2 h-[62px] rounded-xl border border-dashed border-slate-800 text-[11px] text-slate-600 font-medium';
+            empty.textContent = `Slot ${i + 1} Empty`;
+            boxGrid.appendChild(empty);
+          }
+        }
+
+        // Evo Shop
+        const shopList = document.getElementById('evo-shop-list');
+        shopList.innerHTML = '';
+        EVO_ITEMS.forEach(item => {
+          const owned = state.bag[item.id] || 0;
+          const hasEligible = state.pcBox.some(m => SPECIES[m.speciesId].evoItems && SPECIES[m.speciesId].evoItems[item.id]);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800';
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-xl shrink-0">${item.icon}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <span class="truncate">${item.name}</span>
+                  ${owned > 0 ? `<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">Owned: ${owned}</span>` : ''}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">${item.desc}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${owned > 0 ? `<button type="button" data-use-item="${item.id}" class="use-item-btn px-2.5 py-1.5 rounded-lg ${hasEligible ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-400'} text-[11px] font-extrabold transition">Use</button>` : ''}
+              <button type="button" data-buy-item="${item.id}" class="buy-item-btn px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-bold transition">${item.cost} WP</button>
+            </div>
+          `;
+          shopList.appendChild(row);
+        });
+        shopList.querySelectorAll('.buy-item-btn').forEach(b => b.addEventListener('click', () => buyEvoItem(b.dataset.buyItem)));
+        shopList.querySelectorAll('.use-item-btn').forEach(b => b.addEventListener('click', () => useEvoItemMenu(b.dataset.useItem)));
+
+        // iOS Widget Live Preview
+        setImgSprite(document.getElementById('widget-sprite'), mon.speciesId, false);
+        document.getElementById('widget-name').textContent = sp.name;
+        document.getElementById('widget-lvl').textContent = `Lv.${mon.level}`;
+        document.getElementById('widget-steps').textContent = state.stepsToday.toLocaleString();
+        document.getElementById('widget-points').textContent = state.points;
+        document.getElementById('widget-hunger').textContent = `${mon.hunger}%`;
+        document.getElementById('widget-hunger-bar').style.width = `${mon.hunger}%`;
+        document.getElementById('widget-happy').textContent = `${mon.happiness}%`;
+        document.getElementById('widget-happy-bar').style.width = `${mon.happiness}%`;
+        const wBadge = document.getElementById('widget-status-badge');
+        if (danger) {
+          wBadge.textContent = '⚠️ Needs Care';
+          wBadge.className = 'text-center py-0.5 rounded-md bg-rose-500/25 text-rose-300 font-bold truncate';
+        } else {
+          wBadge.textContent = '✨ Ready';
+          wBadge.className = 'text-center py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-bold truncate';
+        }
+
+        // Activity Log
+        const logEl = document.getElementById('activity-log');
+        logEl.innerHTML = state.logs
+          .map(l => `<div class="flex gap-2 leading-snug"><span class="text-slate-500 shrink-0 font-mono text-[10px] mt-0.5">${l.t}</span><span>${l.msg}</span></div>`)
+          .join('');
+      }
+
+      /* =====================================================================
+         14. TABS & EVENT WIRING
+      ===================================================================== */
+      function switchTab(tab) {
+        activeTab = tab;
+        ['box', 'shop', 'debug'].forEach(t => {
+          const btn = document.getElementById(`tab-btn-${t}`);
+          const panel = document.getElementById(`tab-panel-${t}`);
+          const active = t === tab;
+          panel.classList.toggle('hidden', !active);
+          btn.className = active
+            ? 'tab-btn py-2 px-2 rounded-xl text-xs font-bold transition bg-sky-500 text-slate-950'
+            : 'tab-btn py-2 px-2 rounded-xl text-xs font-bold transition text-slate-300 hover:text-white';
+        });
+      }
+
+      function wireEvents() {
+        document.getElementById('tab-btn-box').addEventListener('click', () => { Sound.click(); switchTab('box'); });
+        document.getElementById('tab-btn-shop').addEventListener('click', () => { Sound.click(); switchTab('shop'); });
+        document.getElementById('tab-btn-debug').addEventListener('click', () => { Sound.click(); switchTab('debug'); });
+
+        document.getElementById('btn-sound').addEventListener('click', (e) => {
+          Sound.enabled = !Sound.enabled;
+          e.currentTarget.textContent = Sound.enabled ? '🔊' : '🔇';
+          if (Sound.enabled) Sound.click();
+        });
+
+        document.getElementById('btn-train').addEventListener('click', doTrain);
+        document.getElementById('btn-eat-menu').addEventListener('click', () => {
+          Sound.click();
+          document.getElementById('food-drawer').classList.toggle('hidden');
+        });
+        document.getElementById('btn-bath').addEventListener('click', doBath);
+        document.getElementById('btn-wild').addEventListener('click', () => startEncounter(false));
+        document.getElementById('btn-trainer').addEventListener('click', () => startEncounter(true));
+
+        document.getElementById('btn-catch').addEventListener('click', attemptCatch);
+        document.getElementById('btn-flee').addEventListener('click', () => {
+          if (!battle || battle.busy) return;
+          Sound.click();
+          finishBattle('flee');
+        });
+
+        document.getElementById('btn-evo-ready').addEventListener('click', () => {
+          const mon = getActiveMon();
+          const sp = SPECIES[mon.speciesId];
+          if (sp.evoTo) promptEvolution(mon, sp.evoTo, null);
+        });
+
+        // Simulator Controls
+        document.getElementById('sim-steps-100').addEventListener('click', () => addSteps(100));
+        document.getElementById('sim-steps-1000').addEventListener('click', () => addSteps(1000));
+        document.getElementById('sim-steps-10000').addEventListener('click', () => addSteps(10000));
+
+        document.getElementById('sim-low-stats').addEventListener('click', () => {
+          const mon = getActiveMon();
+          if (!mon || battle) return;
+          mon.hunger = 90;
+          mon.happiness = 10;
+          Sound.alert();
+          addLog(`⚠️ Debug: Lowered ${SPECIES[mon.speciesId].name}'s care stats to test runaway warning.`);
+          showToast('Stats set to critical! Push further or wait to trigger runaway.');
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('sim-reset').addEventListener('click', () => {
+          openModal({
+            title: 'Reset Save Data?',
+            bodyHtml: '<p class="text-xs text-slate-300">This will reset your steps, WP, PC Box, and items back to the fresh Pikachu + Eevee starter state.</p>',
+            actions: [
+              { label: 'Cancel' },
+              {
+                label: 'Reset Everything',
+                cls: 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold',
+                onClick: () => {
+                  battle = null;
+                  state = createDefaultState();
+                  saveState();
+                  renderAll();
+                  showToast('Save reset to fresh state.');
+                }
+              }
+            ]
+          });
+        });
+
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const ta = document.getElementById('json-io');
+          ta.value = JSON.stringify(state);
+          ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          showToast('State JSON exported & copied!');
+        });
+
+        document.getElementById('btn-import-json').addEventListener('click', () => {
+          const raw = document.getElementById('json-io').value.trim();
+          if (!raw) { showToast('Paste JSON into the box first.'); return; }
+          try {
+            const parsed = JSON.parse(raw);
+            if (!parsed || !Array.isArray(parsed.pcBox) || parsed.pcBox.length === 0) throw new Error('Invalid');
+            battle = null;
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('State JSON imported!');
+          } catch (_) {
+            Sound.alert();
+            showToast('Invalid PokéWalker JSON format.');
+          }
+        });
+
+        document.getElementById('btn-clear-log').addEventListener('click', () => {
+          state.logs = [];
+          saveState();
+          renderAll();
+        });
+      }
+
+      /* =====================================================================
+         15. PUBLIC iOS SCRIPTABLE / SHORTCUTS BRIDGE API
+      ===================================================================== */
+      window.POKEWALKER_BRIDGE = {
+        syncSteps(totalStepsTodayFromHealthKit, dateStr) {
+          const n = Math.floor(Number(totalStepsTodayFromHealthKit) || 0);
+          if (dateStr && state.lastStepDate && state.lastStepDate !== dateStr) {
+            state.stepsToday = 0;
+          }
+          if (dateStr) state.lastStepDate = dateStr;
+          if (n > state.stepsToday) addSteps(n - state.stepsToday);
+          return this.getWidgetSnapshot();
+        },
+        loadExternalState(externalState) {
+          if (externalState && Array.isArray(externalState.pcBox) && externalState.pcBox.length > 0) {
+            battle = null;
+            state = externalState;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+            renderAll();
+          }
+          return this.getWidgetSnapshot();
+        },
+        exportState() {
+          return state;
+        },
+        handleDeepLink(action) {
+          if (!action || battle) return;
+          if (action === 'train') doTrain();
+          else if (action === 'eat') {
+            document.getElementById('food-drawer').classList.remove('hidden');
+            showToast('Pick a food for your Pokémon!');
+          }
+          else if (action === 'bath') doBath();
+          else if (action === 'wild') startEncounter(false);
+          else if (action === 'trainer') startEncounter(true);
+          else if (action === 'box') switchTab('box');
+          else if (action === 'shop') switchTab('shop');
+        },
+        getWidgetSnapshot() {
+          const mon = getActiveMon();
+          const sp = SPECIES[mon.speciesId];
+          return {
+            name: sp.name,
+            speciesId: sp.id,
+            level: mon.level,
+            stepsToday: state.stepsToday,
+            points: state.points,
+            hunger: mon.hunger,
+            happiness: mon.happiness,
+            boxCount: state.pcBox.length,
+            spriteUrl: getSpriteUrl(sp.id, false)
+          };
+        }
+      };
+
+      /* =====================================================================
+         16. BOOTSTRAP
+      ===================================================================== */
+      window.addEventListener('load', () => {
+        const ua = navigator.userAgent || '';
+        const isScriptable = /Scriptable/i.test(ua) || (window.webkit && window.webkit.messageHandlers && /iPhone|iPad/i.test(ua)) || location.search.includes('scriptable=1');
+        if (isScriptable) {
+          document.body.classList.add('ios-scriptable');
+          window.__POKEWALKER_SCRIPTABLE__ = true;
+        }
+        wireEvents();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
