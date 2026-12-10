@@ -1,0 +1,2816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Gundam: Sentence Outlaws — 高达语序海盗</title>
+<style>
+:root {
+  --bg: #080d1a;
+  --bg2: #0f172a;
+  --panel: #152038;
+  --panel2: #1c2a48;
+  --border: #2a3d66;
+  --text: #e8f0ff;
+  --muted: #8ea4cc;
+  --cyan: #38bdf8;
+  --red: #f43f5e;
+  --gold: #fbbf24;
+  --green: #34d399;
+  --purple: #a78bfa;
+  --orange: #fb923c;
+  --safe-top: max(env(safe-area-inset-top, 0px), 16px);
+  --safe-bot: max(env(safe-area-inset-bottom, 0px), 14px);
+}
+@media (max-width: 600px) {
+  :root {
+    --safe-top: max(env(safe-area-inset-top, 0px), 48px);
+    --safe-bot: max(env(safe-area-inset-bottom, 0px), 22px);
+  }
+}
+body.ios-scriptable {
+  --safe-top: max(env(safe-area-inset-top, 0px), 54px);
+  --safe-bot: max(env(safe-area-inset-bottom, 0px), 26px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
+}
+#app {
+  width: 100%; height: 100%; max-width: 540px; margin: 0 auto;
+  display: flex; flex-direction: column;
+  background: radial-gradient(circle at 50% 0%, #152342 0%, #080d1a 70%);
+  position: relative; overflow: hidden;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bot);
+}
+.screen {
+  display: none; flex-direction: column; flex: 1; min-height: 0;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 8px 12px 14px;
+}
+.screen.active { display: flex; }
+
+/* Buttons & Inputs */
+button {
+  font-family: inherit; border: none; cursor: pointer;
+  border-radius: 10px; font-weight: 700; transition: transform 0.1s, opacity 0.15s, background 0.15s;
+  color: var(--text);
+}
+button:active:not(:disabled) { transform: scale(0.96); }
+button:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn-primary {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  padding: 12px 16px; font-size: 15px; box-shadow: 0 4px 14px rgba(37,99,235,0.35);
+}
+.btn-gold {
+  background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1020;
+  padding: 10px 14px; font-size: 14px;
+}
+.btn-green {
+  background: linear-gradient(135deg, #059669, #10b981); color: #052014;
+  padding: 10px 14px; font-size: 14px;
+}
+.btn-red {
+  background: linear-gradient(135deg, #be123c, #f43f5e);
+  padding: 10px 14px; font-size: 14px;
+}
+.btn-ghost {
+  background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+  padding: 8px 12px; font-size: 13px; color: var(--text);
+}
+.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+/* Panels */
+.panel {
+  background: rgba(21, 32, 56, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.row { display: flex; align-items: center; gap: 8px; }
+.between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.col { display: flex; flex-direction: column; gap: 6px; }
+.center { text-align: center; align-items: center; justify-content: center; }
+
+/* Badges */
+.pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+}
+.pill.cyan { color: var(--cyan); border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.12); }
+.pill.gold { color: var(--gold); border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.12); }
+.pill.green { color: var(--green); border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.12); }
+.pill.red { color: var(--red); border-color: rgba(244,63,94,0.4); background: rgba(244,63,94,0.12); }
+.pill.purple { color: var(--purple); border-color: rgba(167,139,250,0.4); background: rgba(167,139,250,0.12); }
+
+/* Title Screen */
+.title-hero {
+  text-align: center; padding: 10px 8px 6px;
+}
+.title-hero h1 {
+  margin: 0; font-size: 24px; letter-spacing: 0.5px;
+  background: linear-gradient(90deg, #38bdf8, #f8fafc, #fbbf24);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.title-hero .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.ms-card {
+  display: flex; align-items: center; gap: 12px;
+  background: linear-gradient(135deg, rgba(28,42,72,0.95), rgba(15,23,42,0.95));
+  border: 1px solid #3b558a; border-radius: 14px; padding: 10px 12px;
+}
+.ms-avatar {
+  width: 64px; height: 64px; flex-shrink: 0; border-radius: 12px;
+  background: radial-gradient(circle, #1e3a5f, #0b1020);
+  border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+}
+.mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.mode-btn {
+  background: rgba(15,23,42,0.8); border: 1px solid var(--border);
+  padding: 8px 6px; border-radius: 10px; font-size: 11px; text-align: center;
+  color: var(--muted); display: flex; flex-direction: column; gap: 3px; align-items: center;
+}
+.mode-btn.active {
+  border-color: var(--cyan); background: rgba(56,189,248,0.16); color: var(--text);
+  box-shadow: 0 0 12px rgba(56,189,248,0.22);
+}
+.mode-btn strong { font-size: 12px; color: var(--text); }
+
+/* HanziRogue-Style Persistent Header & Footer */
+.app-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; background: rgba(11, 18, 34, 0.96);
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+  font-size: 12px; font-weight: 700;
+}
+.app-header .brand {
+  display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800;
+  letter-spacing: 0.4px; color: #f8fafc;
+}
+.app-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 12px; background: rgba(11, 18, 34, 0.96);
+  border-top: 1px solid var(--border); flex-shrink: 0;
+  font-size: 11px; color: var(--muted); font-weight: 600;
+}
+/* Top Run HUD */
+.run-hud {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 7px 10px; background: rgba(12,19,36,0.98);
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+  font-size: 12px; font-weight: 700;
+}
+.hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Sector Map (Pirates Outlaws style) */
+.map-canvas-wrap {
+  position: relative; width: 100%; flex: 1; min-height: 300px;
+  background: radial-gradient(ellipse at 50% 30%, #111f3d 0%, #070b16 100%);
+  border: 1px solid var(--border); border-radius: 14px;
+  overflow-y: auto; overflow-x: hidden; padding: 12px 8px;
+}
+.map-svg {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 1;
+}
+.map-rows {
+  position: relative; z-index: 2; display: flex; flex-direction: column-reverse;
+  gap: 24px; padding: 10px 4px;
+}
+.map-row {
+  display: flex; justify-content: space-around; align-items: center; min-height: 54px;
+}
+.map-node {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #141f38; border: 2px solid #334a78;
+  color: var(--muted); font-size: 10px; position: relative;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.map-node .ico { font-size: 20px; line-height: 1; }
+.map-node .lbl { font-size: 9px; margin-top: 2px; font-weight: 700; }
+.map-node.visited { background: #102622; border-color: var(--green); color: var(--green); opacity: 0.72; }
+.map-node.current { border-color: var(--gold); background: #2c2410; color: var(--gold); box-shadow: 0 0 14px rgba(251,191,36,0.5); }
+.map-node.available {
+  border-color: var(--cyan); background: #122c4a; color: #fff;
+  box-shadow: 0 0 16px rgba(56,189,248,0.55); cursor: pointer;
+  animation: pulseNode 1.6s infinite;
+}
+.map-node.boss { width: 66px; height: 66px; border-width: 3px; }
+.map-node.boss.available { border-color: var(--red); box-shadow: 0 0 20px rgba(244,63,94,0.65); }
+@keyframes pulseNode {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+/* Battle Screen - Tight Flex-Start for iOS Scriptable! */
+#screen-battle { justify-content: flex-start; gap: 6px; padding: 6px 10px 10px; }
+.arena {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  background: linear-gradient(180deg, rgba(16,27,52,0.95), rgba(10,16,32,0.95));
+  border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px;
+  flex-shrink: 0;
+}
+.combatant { display: flex; flex-direction: column; gap: 4px; }
+.combatant-top { display: flex; align-items: center; gap: 8px; }
+.unit-svg {
+  width: 50px; height: 50px; flex-shrink: 0; border-radius: 10px;
+  background: rgba(8,13,26,0.75); border: 1px solid rgba(255,255,255,0.1);
+  display: flex; align-items: center; justify-content: center;
+}
+.unit-svg.hit { animation: shake 0.32s; }
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.bar-wrap { width: 100%; height: 9px; background: #0a1020; border-radius: 99px; overflow: hidden; border: 1px solid #233357; }
+.bar-fill { height: 100%; transition: width 0.25s ease; }
+.bar-hp { background: linear-gradient(90deg, #ef4444, #22c55e); }
+.bar-enemy { background: linear-gradient(90deg, #be123c, #fb7185); }
+.en-pips { display: flex; gap: 4px; align-items: center; }
+.en-pip {
+  width: 14px; height: 14px; border-radius: 4px;
+  border: 1px solid #38bdf8; background: rgba(56,189,248,0.15);
+}
+.en-pip.full { background: var(--cyan); box-shadow: 0 0 8px rgba(56,189,248,0.7); }
+
+/* Mission Target / Prompt Box */
+.mission-box {
+  background: rgba(18, 29, 54, 0.96);
+  border: 1px solid #33508a; border-radius: 12px; padding: 8px 10px;
+  flex-shrink: 0;
+}
+.mission-en { font-size: 14px; font-weight: 700; color: #f8fafc; line-height: 1.3; margin-top: 3px; }
+.mission-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* Sentence Assembly Tray */
+.tray {
+  min-height: 54px; background: rgba(8, 13, 26, 0.85);
+  border: 1.5px dashed #3b558a; border-radius: 12px;
+  padding: 6px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  flex-shrink: 0;
+}
+.tray.has-cards { border-style: solid; border-color: var(--cyan); }
+.tray-placeholder { font-size: 12px; color: #6078a3; width: 100%; text-align: center; }
+.tray-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 10px; border-radius: 9px; font-size: 18px; font-weight: 800;
+  background: #1c2d52; border: 1.5px solid var(--cyan); color: #fff;
+  cursor: pointer; animation: popIn 0.14s ease;
+}
+.tray-chip.role-atk { border-color: var(--red); background: rgba(244,63,94,0.2); }
+.tray-chip.role-def { border-color: var(--cyan); background: rgba(56,189,248,0.2); }
+.tray-chip.role-skl { border-color: var(--gold); background: rgba(251,191,36,0.2); }
+.tray-chip.role-grm { border-color: var(--purple); background: rgba(167,139,250,0.22); }
+@keyframes popIn { from { transform: scale(0.85); opacity: 0.5; } to { transform: scale(1); opacity: 1; } }
+
+/* Battle Action Row */
+.action-bar { display: grid; grid-template-columns: 1.4fr 0.85fr 0.85fr 0.7fr; gap: 6px; flex-shrink: 0; }
+
+/* Hand Cards */
+.hand-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  flex-shrink: 0;
+}
+.card {
+  position: relative; background: linear-gradient(160deg, #1a2744, #0f172a);
+  border: 1.5px solid var(--border); border-radius: 11px;
+  padding: 6px 5px 5px; display: flex; flex-direction: column; align-items: center;
+  justify-content: space-between; min-height: 68px; cursor: pointer;
+  transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+}
+.card:active { transform: scale(0.95); }
+.card.selected { opacity: 0.32; transform: scale(0.94); border-style: dashed; }
+.card.hinted { box-shadow: 0 0 14px rgba(251,191,36,0.85); border-color: var(--gold) !important; }
+.card.role-atk { border-top: 3px solid var(--red); }
+.card.role-def { border-top: 3px solid var(--cyan); }
+.card.role-skl { border-top: 3px solid var(--gold); }
+.card.role-grm { border-top: 3px solid var(--purple); }
+.card-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 700; }
+.card-hanzi {
+  font-size: 21px; font-weight: 800; letter-spacing: 1px; color: #fff;
+  margin: 4px 0; text-align: center; line-height: 1.15;
+}
+.card-stat { font-size: 10px; color: var(--muted); font-weight: 700; }
+.card.upgraded .card-hanzi { color: #fde68a; }
+
+/* Feedback / Grammar Breakdown Banner */
+.feedback-box {
+  border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.4;
+  display: none; flex-shrink: 0;
+}
+.feedback-box.show { display: block; }
+.feedback-box.ok { background: rgba(16,185,129,0.14); border: 1px solid var(--green); }
+.feedback-box.bad { background: rgba(244,63,94,0.14); border: 1px solid var(--red); }
+.feedback-zh { font-size: 15px; font-weight: 800; color: #fff; }
+.feedback-py { font-size: 12px; color: var(--cyan); margin-top: 2px; }
+.feedback-exp { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+
+/* Relics Strip */
+.relics-strip { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; flex-shrink: 0; }
+.relic-tag {
+  font-size: 11px; padding: 3px 7px; border-radius: 7px;
+  background: rgba(167,139,250,0.14); border: 1px solid rgba(167,139,250,0.35);
+  white-space: nowrap; color: #e9d5ff; cursor: pointer;
+}
+
+/* Shop / Event / Hangar Lists */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.shop-item {
+  background: rgba(20, 30, 54, 0.95); border: 1px solid var(--border);
+  border-radius: 11px; padding: 9px; display: flex; flex-direction: column;
+  justify-content: space-between; gap: 6px;
+}
+.tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-shrink: 0; }
+.tab-btn {
+  flex: 1; padding: 8px 6px; font-size: 12px; border-radius: 9px;
+  background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--muted);
+}
+.tab-btn.active { background: rgba(56,189,248,0.18); border-color: var(--cyan); color: #fff; }
+
+/* Modals & Toasts */
+.modal-backdrop {
+  position: absolute; inset: 0; background: rgba(4, 8, 18, 0.84);
+  display: none; align-items: center; justify-content: center; z-index: 50;
+  padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-card {
+  width: 100%; max-width: 460px; max-height: 84%; overflow-y: auto;
+  background: #131d35; border: 1px solid #3a558f; border-radius: 14px;
+  padding: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.65);
+}
+.toast {
+  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #1e293b; border: 1px solid var(--cyan); color: #fff;
+  padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  z-index: 80; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis;
+}
+.toast.show { opacity: 1; }
+textarea, input[type="text"], select {
+  width: 100%; background: #0a1020; border: 1px solid var(--border);
+  color: #fff; border-radius: 9px; padding: 8px 10px; font-family: inherit; font-size: 13px;
+}
+.small-note { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.deck-pill-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Global Header (visible on Title / Hangar / Game Over, matching HanziRogue) -->
+  <header id="app-header" class="app-header">
+    <div class="brand">
+      <span>🛰️</span>
+      <span>SENTENCE OUTLAWS</span>
+    </div>
+    <div class="hud-group">
+      <span id="hdr-lang-pill" class="pill cyan">🇨🇳 HSK</span>
+      <span id="hdr-jade-pill" class="pill purple">💎 0</span>
+      <button id="btn-hdr-audio" class="btn-ghost btn-sm" style="padding:3px 7px;" type="button">🔊</button>
+    </div>
+  </header>
+
+  <!-- Persistent Run HUD (visible during map/battle/shop/event) -->
+  <div id="run-hud" class="run-hud" style="display:none;">
+    <div class="hud-group">
+      <span id="hud-sector" class="pill cyan">S1 · HSK 1</span>
+      <span id="hud-hp" class="pill green">❤️ 60/60</span>
+      <span id="hud-gold" class="pill gold">🪙 50</span>
+      <span id="hud-jade" class="pill purple">💎 0</span>
+    </div>
+    <div class="hud-group">
+      <button id="btn-deck-view" class="btn-ghost btn-sm" type="button">🃏 <span id="hud-deck-cnt">12</span></button>
+      <button id="btn-run-menu" class="btn-ghost btn-sm" type="button">⚙️</button>
+    </div>
+  </div>
+
+  <!-- TITLE / START SCREEN -->
+  <section id="screen-title" class="screen active">
+    <div class="title-hero">
+      <h1>GUNDAM: SENTENCE OUTLAWS</h1>
+      <div class="sub">高达语序海盗 · Roguelike Chinese Grammar Deckbuilder</div>
+    </div>
+
+    <div class="panel">
+      <div class="row between" style="margin-bottom:6px;">
+        <span style="font-size:12px;color:var(--muted);font-weight:700;">ACTIVE MOBILE SUIT</span>
+        <span id="title-jade" class="pill purple">💎 0 Jade</span>
+      </div>
+      <div class="ms-card">
+        <div id="title-ms-svg" class="ms-avatar"></div>
+        <div style="flex:1;min-width:0;">
+          <div class="row between">
+            <strong id="title-ms-name" style="font-size:15px;">RX-78-2 Gundam</strong>
+            <button id="btn-open-hangar-ms" class="btn-ghost btn-sm" type="button">Switch MS</button>
+          </div>
+          <div id="title-ms-stats" class="small-note" style="margin-top:2px;">HP 60 · EN 3 · Balanced Frame</div>
+          <div id="title-ms-passive" style="font-size:11px;color:var(--cyan);margin-top:3px;">Passive: +15% Attack on clean sentences</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row between" style="margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:700;color:var(--muted);">STUDY LANGUAGE</span>
+        <span class="small-note" id="lang-desc-tag">HSK 1–6 + Google Keep</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button class="mode-btn active" data-lang="zh" type="button">
+          <strong>🇨🇳 Mandarin</strong>
+          <span>HSK 1–6 + Keep</span>
+        </button>
+        <button class="mode-btn" data-lang="ja" type="button">
+          <strong>🇯🇵 Japanese</strong>
+          <span>JLPT N5–N1</span>
+        </button>
+      </div>
+
+      <div class="row between">
+        <span style="font-size:12px;font-weight:700;color:var(--muted);">BATTLE MODE</span>
+        <span class="small-note" id="mode-desc-tag">Standard = Translation · Elite/Boss = Grammar</span>
+      </div>
+      <div class="mode-grid">
+        <button class="mode-btn active" data-mode="hybrid" type="button">
+          <strong>Hybrid</strong>
+          <span>Both Modes</span>
+        </button>
+        <button class="mode-btn" data-mode="translation" type="button">
+          <strong>Translation</strong>
+          <span>EN → 中文</span>
+        </button>
+        <button class="mode-btn" data-mode="pattern" type="button">
+          <strong>Free Grammar</strong>
+          <span>Build Patterns</span>
+        </button>
+      </div>
+
+      <div class="row between" style="margin-top:10px;">
+        <label id="lbl-start-sector" for="sel-start-hsk" style="font-size:12px;color:var(--muted);font-weight:700;">Starting Sector (HSK):</label>
+        <select id="sel-start-hsk" style="width:auto;padding:5px 8px;font-size:12px;">
+          <option value="1">Sector 1 — HSK 1 (Basics)</option>
+          <option value="2">Sector 2 — HSK 2 (Comparisons & 了)</option>
+          <option value="3">Sector 3 — HSK 3 (把 / 被 / 过)</option>
+          <option value="4">Sector 4 — HSK 4 (Connectors)</option>
+          <option value="5">Sector 5 — HSK 5 (Formal + Keep)</option>
+          <option value="6">Sector 6 — HSK 6 (Mastery + Keep)</option>
+        </select>
+      </div>
+
+      <div id="keep-boost-row" class="row between" style="margin-top:8px;">
+        <span style="font-size:12px;color:var(--muted);font-weight:700;">Google Keep Vocab Boost:</span>
+        <button id="btn-toggle-keep" class="btn-ghost btn-sm" type="button">Keep Priority: ON</button>
+      </div>
+    </div>
+
+    <div class="col" style="gap:8px;margin-top:2px;">
+      <button id="btn-start-run" class="btn-primary" type="button">🚀 Launch Sortie (New Run)</button>
+      <button id="btn-continue-run" class="btn-green" type="button" style="display:none;">▶️ Resume Active Sortie</button>
+      <div class="grid-2">
+        <button id="btn-hangar" class="btn-gold" type="button">💎 Jade Hangar</button>
+        <button id="btn-keep-import" class="btn-ghost" type="button">📝 Keep Vocab (<span id="keep-count-lbl">0</span>)</button>
+      </div>
+      <div class="grid-2">
+        <button id="btn-srs-stats" class="btn-ghost" type="button">📊 Grammar Mastery</button>
+        <button id="btn-backup" class="btn-ghost" type="button">🔊 Audio & Backup</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTOR OVERVIEW MAP SCREEN -->
+  <section id="screen-map" class="screen">
+    <div class="row between" style="margin-bottom:6px;flex-shrink:0;">
+      <div>
+        <strong id="map-sector-title" style="font-size:15px;">Sector 1: Side 7 Colony</strong>
+        <div id="map-sector-sub" class="small-note">HSK 1–2 Grammar · Choose your next warp node</div>
+      </div>
+      <span id="map-mode-badge" class="pill cyan">Hybrid</span>
+    </div>
+    <div id="map-relics" class="relics-strip" style="margin-bottom:6px;"></div>
+    <div class="map-canvas-wrap" id="map-wrap">
+      <svg id="map-svg" class="map-svg"></svg>
+      <div id="map-rows" class="map-rows"></div>
+    </div>
+  </section>
+
+  <!-- BATTLE SCREEN -->
+  <section id="screen-battle" class="screen">
+    <div class="arena">
+      <div class="combatant">
+        <div class="combatant-top">
+          <div id="battle-player-svg" class="unit-svg"></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="battle-player-name">RX-78-2</div>
+            <div style="font-size:11px;color:var(--green);" id="battle-player-hp-txt">60/60 HP</div>
+            <div style="font-size:11px;color:var(--cyan);" id="battle-player-shd-txt">🛡️ 0 Shield</div>
+          </div>
+        </div>
+        <div class="bar-wrap"><div id="battle-player-hp-bar" class="bar-fill bar-hp" style="width:100%"></div></div>
+        <div class="row between">
+          <span style="font-size:10px;color:var(--muted);font-weight:700;">EN CELLS</span>
+          <div id="battle-en-pips" class="en-pips"></div>
+        </div>
+      </div>
+
+      <div class="combatant">
+        <div class="combatant-top">
+          <div id="battle-enemy-svg" class="unit-svg"></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="battle-enemy-name">Zaku II</div>
+            <div style="font-size:11px;color:var(--red);" id="battle-enemy-hp-txt">40/40 HP</div>
+            <div style="font-size:11px;color:var(--orange);" id="battle-enemy-intent">⚡ Intent: 8 DMG</div>
+          </div>
+        </div>
+        <div class="bar-wrap"><div id="battle-enemy-hp-bar" class="bar-fill bar-enemy" style="width:100%"></div></div>
+        <div class="row between">
+          <span id="battle-weakness" class="pill purple" style="font-size:10px;padding:1px 6px;">Weak: SVO</span>
+          <span id="battle-streak" style="font-size:10px;color:var(--gold);font-weight:700;">🔥 0</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="battle-relics" class="relics-strip"></div>
+
+    <div class="mission-box">
+      <div class="row between">
+        <span id="mission-badge" class="pill cyan">Translation Assembly</span>
+        <div class="row" style="gap:4px;">
+          <span id="mission-hsk" class="pill gold">HSK 1</span>
+          <button id="btn-speak-target" class="btn-ghost btn-sm" type="button" style="padding:2px 7px;">🔊</button>
+        </div>
+      </div>
+      <div id="mission-prompt" class="mission-en">I drink coffee every day.</div>
+      <div id="mission-sub" class="mission-sub">Tap cards in order to build the Chinese sentence.</div>
+    </div>
+
+    <div id="sentence-tray" class="tray">
+      <span class="tray-placeholder">Tap cards below to assemble your Chinese sentence...</span>
+    </div>
+
+    <div class="action-bar">
+      <button id="btn-fire" class="btn-primary btn-sm" style="padding:10px 8px;font-size:13px;" type="button">🔥 Fire (1 EN)</button>
+      <button id="btn-reload" class="btn-gold btn-sm" style="padding:10px 6px;" type="button">⚡ Recharge</button>
+      <button id="btn-hint" class="btn-ghost btn-sm" style="padding:10px 6px;" type="button">💡 Hint (<span id="hint-cnt">1</span>)</button>
+      <button id="btn-clear-tray" class="btn-ghost btn-sm" style="padding:10px 4px;" type="button">↩️</button>
+    </div>
+
+    <div id="battle-feedback" class="feedback-box">
+      <div class="row between">
+        <div id="fb-title" style="font-weight:800;font-size:12px;"></div>
+        <button id="btn-fb-speak" class="btn-ghost btn-sm" style="padding:2px 7px;" type="button">🔊 朗读</button>
+      </div>
+      <div id="fb-zh" class="feedback-zh"></div>
+      <div id="fb-py" class="feedback-py"></div>
+      <div id="fb-exp" class="feedback-exp"></div>
+    </div>
+
+    <div id="hand-grid" class="hand-grid"></div>
+  </section>
+
+  <!-- BATTLE REWARD SCREEN -->
+  <section id="screen-reward" class="screen">
+    <div class="panel center col" style="padding:14px;">
+      <div style="font-size:26px;">🏆</div>
+      <strong id="reward-title" style="font-size:17px;">Target Destroyed!</strong>
+      <div id="reward-summary" class="small-note">+25 Gold · +12 Jade Essence</div>
+    </div>
+    <div id="reward-relic-box" class="panel" style="display:none;">
+      <strong style="font-size:13px;color:var(--purple);">✨ Relic Acquired!</strong>
+      <div id="reward-relic-txt" class="small-note" style="margin-top:4px;"></div>
+    </div>
+    <div class="panel">
+      <strong style="font-size:13px;">Draft 1 Word/Grammar Card to Your Deck:</strong>
+      <div id="reward-cards" class="hand-grid" style="margin-top:8px;"></div>
+    </div>
+    <button id="btn-skip-reward" class="btn-ghost" type="button">Skip Draft & Return to Sector Map</button>
+  </section>
+
+  <!-- SUPPLY DOCK / STORE SCREEN -->
+  <section id="screen-shop" class="screen">
+    <div class="row between" style="margin-bottom:6px;">
+      <div>
+        <strong style="font-size:16px;">🛒 Colony Supply Dock</strong>
+        <div class="small-note">Acquire cards, upgrade modules, install relics, or repair hull</div>
+      </div>
+      <button id="btn-leave-shop" class="btn-primary btn-sm" type="button">Depart →</button>
+    </div>
+
+    <div class="panel">
+      <div class="grid-2">
+        <button id="btn-shop-heal" class="btn-green btn-sm" type="button">🔧 Repair +25 HP (25g)</button>
+        <button id="btn-shop-upgrade" class="btn-gold btn-sm" type="button">⭐ Upgrade Card (35g)</button>
+      </div>
+      <button id="btn-shop-remove" class="btn-ghost btn-sm" style="width:100%;margin-top:6px;" type="button">🗑️ Scrap a Card from Deck (30g)</button>
+    </div>
+
+    <div class="panel">
+      <strong style="font-size:12px;color:var(--cyan);">WORD & GRAMMAR MODULES</strong>
+      <div id="shop-cards" class="hand-grid" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="panel">
+      <strong style="font-size:12px;color:var(--purple);">TACTICAL RELICS</strong>
+      <div id="shop-relics" class="col" style="margin-top:6px;"></div>
+    </div>
+  </section>
+
+  <!-- RANDOM EVENT SCREEN -->
+  <section id="screen-event" class="screen">
+    <div class="panel col" style="padding:14px;gap:8px;">
+      <div class="row">
+        <span id="event-ico" style="font-size:28px;">📡</span>
+        <div>
+          <strong id="event-title" style="font-size:16px;">Colony Signal</strong>
+          <div class="small-note">Space Anomaly Event</div>
+        </div>
+      </div>
+      <p id="event-desc" style="margin:4px 0;font-size:13px;line-height:1.5;color:#dbeafe;"></p>
+      <div id="event-choices" class="col" style="gap:8px;margin-top:6px;"></div>
+      <div id="event-outcome" class="panel" style="display:none;background:#0e1c36;border-color:var(--cyan);margin-top:6px;"></div>
+      <button id="btn-event-continue" class="btn-primary" style="display:none;margin-top:6px;" type="button">Continue to Sector Map →</button>
+    </div>
+  </section>
+
+  <!-- JADE HANGAR (PERMANENT UPGRADES) -->
+  <section id="screen-hangar" class="screen">
+    <div class="row between" style="margin-bottom:8px;">
+      <div>
+        <strong style="font-size:17px;">💎 Jade Hangar</strong>
+        <div class="small-note">Permanent unlocks across all sorties</div>
+      </div>
+      <div class="row">
+        <span id="hangar-jade" class="pill purple">💎 0</span>
+        <button id="btn-hangar-back" class="btn-ghost btn-sm" type="button">← Back</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-htab="ms" type="button">🤖 Mobile Suits</button>
+      <button class="tab-btn" data-htab="upgrades" type="button">🔧 Hangar Stats</button>
+      <button class="tab-btn" data-htab="packs" type="button">📚 Grammar Packs</button>
+    </div>
+    <div id="hangar-list" class="col" style="gap:8px;"></div>
+  </section>
+
+  <!-- RUN OVER / VICTORY SCREEN -->
+  <section id="screen-gameover" class="screen">
+    <div class="panel center col" style="padding:18px;gap:8px;">
+      <div id="go-ico" style="font-size:40px;">💥</div>
+      <strong id="go-title" style="font-size:20px;">Mobile Suit Disabled</strong>
+      <div id="go-desc" class="small-note" style="font-size:13px;"></div>
+      <div id="go-stats" class="row wrap center" style="gap:8px;margin:6px 0;"></div>
+      <button id="btn-go-hangar" class="btn-gold" style="width:100%;" type="button">💎 Spend Jade in Hangar</button>
+      <button id="btn-go-title" class="btn-primary" style="width:100%;" type="button">Return to Title</button>
+    </div>
+  </section>
+
+  <!-- Global Footer (matching HanziRogue safe-area bottom bar) -->
+  <footer id="app-footer" class="app-footer">
+    <span id="ftr-ms">🤖 RX-78-2 Gundam</span>
+    <span id="ftr-mode">Hybrid · Offline Ready</span>
+  </footer>
+
+  <!-- UNIVERSAL MODAL -->
+  <div id="modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="row between" style="margin-bottom:10px;">
+        <strong id="modal-title" style="font-size:15px;">Modal</strong>
+        <button id="btn-modal-close" class="btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+</div>
+
+<script>
+/* ============================================================================
+   GUNDAM: SENTENCE OUTLAWS — 100% OFFLINE ENGINE
+   ============================================================================ */
+
+const SAVE_KEY = 'gundam_sentence_outlaws_v1';
+
+// ---- Audio (Web Audio Synth + SpeechSynthesis zh-CN) ----
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playTone(freq, dur, type = 'sine', vol = 0.08) {
+  if (!meta.settings.sfx) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+function sfxTap() { playTone(520, 0.06, 'triangle', 0.06); }
+function sfxHit() { playTone(660, 0.08, 'square', 0.07); setTimeout(() => playTone(880, 0.14, 'triangle', 0.08), 70); }
+function sfxMiss() { playTone(180, 0.18, 'sawtooth', 0.08); setTimeout(() => playTone(130, 0.22, 'sawtooth', 0.07), 110); }
+function sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.15, 'triangle', 0.08), i * 85)); }
+
+function cleanZhForSpeech(text) {
+  if (!text) return '';
+  return String(text).replace(/^Correct:\s*/i, '').trim();
+}
+function getActiveLang() {
+  return (run && run.lang) ? run.lang : (meta.settings.lang || 'zh');
+}
+function speakZh(text, forceLang) {
+  if (!meta.settings.tts || !text) return;
+  const clean = cleanZhForSpeech(text);
+  if (!clean) return;
+  const langCode = (forceLang || getActiveLang()) === 'ja' ? 'ja-JP' : 'zh-CN';
+  if (window.__SCRIPTABLE_TTS__) {
+    try {
+      window.location.href = 'gso-tts://speak?text=' + encodeURIComponent(clean);
+      return;
+    } catch (e) {}
+  }
+  if (!window.speechSynthesis) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = langCode;
+    u.rate = 0.92;
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const rxExact = langCode === 'ja-JP' ? /ja[-_]?JP/i : /zh[-_]?CN/i;
+    const rxPref = langCode === 'ja-JP' ? /^ja/i : /^zh/i;
+    const v = voices.find(x => rxExact.test(x.lang)) || voices.find(x => rxPref.test(x.lang));
+    if (v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+// ---- SVG Mecha Art Generator (100% Offline, Zero External Assets) ----
+function msSVG(primary, secondary, accent, style = 'gundam') {
+  if (style === 'zaku') {
+    return `<svg viewBox="0 0 64 64" width="46" height="46">
+      <rect x="14" y="16" width="36" height="32" rx="14" fill="${primary}" stroke="#0b1020" stroke-width="2"/>
+      <rect x="16" y="27" width="32" height="9" rx="4" fill="#0b1020"/>
+      <circle cx="32" cy="31.5" r="4" fill="${accent}"/>
+      <path d="M12 36 Q8 42 16 46 M52 36 Q56 42 48 46" stroke="${secondary}" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <rect x="24" y="42" width="16" height="8" rx="3" fill="${secondary}"/>
+    </svg>`;
+  }
+  if (style === 'boss') {
+    return `<svg viewBox="0 0 64 64" width="48" height="48">
+      <polygon points="32,4 42,18 56,12 48,26 52,48 32,58 12,48 16,26 8,12 22,18" fill="${primary}" stroke="#0b1020" stroke-width="2"/>
+      <polygon points="18,26 46,26 42,36 22,36" fill="#0b1020"/>
+      <circle cx="32" cy="31" r="4.5" fill="${accent}"/>
+      <polygon points="24,40 40,40 36,52 28,52" fill="${secondary}"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 64 64" width="48" height="48">
+    <polygon points="32,12 48,20 46,48 32,56 18,48 16,20" fill="${primary}" stroke="#0b1020" stroke-width="2"/>
+    <polygon points="32,20 10,8 14,15 32,26 50,15 54,8" fill="${accent}" stroke="#0b1020" stroke-width="1.5"/>
+    <rect x="29" y="13" width="6" height="10" rx="1" fill="${secondary}"/>
+    <polygon points="20,29 44,29 41,36 23,36" fill="#0b1020"/>
+    <rect x="23" y="31" width="7" height="3" fill="#34d399"/>
+    <rect x="34" y="31" width="7" height="3" fill="#34d399"/>
+    <polygon points="25,40 39,40 36,50 28,50" fill="${secondary}"/>
+  </svg>`;
+}
+
+// ---- Playable Mobile Suits (35 Iconic Units Across Series) ----
+const MOBILE_SUITS = [
+  { id: 'rx78', name: 'RX-78-2 Gundam', series: 'UC 0079', pilot: 'Amuro', hp: 60, en: 3, cost: 0, colors: ['#e2e8f0','#2563eb','#fbbf24'], style: 'gundam',
+    passive: '+15% Attack on clean sentences', atkMult: 1.15, shdBonus: 0, hintBonus: 0, grmBonus: 0, healBreak: 0, critFirst: false },
+  { id: 'zaku2s', name: "Char's Zaku II", series: 'UC 0079', pilot: 'Char', hp: 56, en: 3, cost: 35, colors: ['#e11d48','#fb7185','#fde047'], style: 'zaku',
+    passive: '3x Speed: +25% DMG on first-try sentences', atkMult: 1.0, shdBonus: 0, hintBonus: 0, grmBonus: 0, healBreak: 0, critFirst: true },
+  { id: 'ez8', name: 'RX-79[G] Ez8', series: '08th MS', pilot: 'Shiro', hp: 68, en: 3, cost: 40, colors: ['#e2e8f0','#475569','#38bdf8'], style: 'gundam',
+    passive: 'Field Armor: +4 Shield on every valid sentence', atkMult: 1.05, shdBonus: 4, hintBonus: 0, grmBonus: 0 },
+  { id: 'gp01fb', name: 'GP01Fb Zephyranthes', series: '0083', pilot: 'Kou', hp: 60, en: 3, cost: 45, colors: ['#f8fafc','#2563eb','#ef4444'], style: 'gundam',
+    passive: 'Full Burnern: +20% DMG on first-try sentences', atkMult: 1.05, shdBonus: 1, hintBonus: 0, grmBonus: 0, critFirst: true },
+  { id: 'gp02a', name: 'GP02A Physalis', series: '0083', pilot: 'Gato', hp: 76, en: 3, cost: 55, colors: ['#cbd5e1','#1e3a8a','#f59e0b'], style: 'boss',
+    passive: 'Atomic Bazooka: +25% base Attack', atkMult: 1.25, shdBonus: 0, hintBonus: 0, grmBonus: 0 },
+  { id: 'zeta', name: 'MSZ-006 Zeta Gundam', series: 'Zeta', pilot: 'Kamille', hp: 62, en: 3, cost: 60, colors: ['#f8fafc','#1d4ed8','#fbbf24'], style: 'gundam',
+    passive: 'Bio-Sensor: Grammar Core cards gain +0.3x', atkMult: 1.1, shdBonus: 1, hintBonus: 0, grmBonus: 0.3 },
+  { id: 'hyaku', name: 'MSN-00100 Hyaku Shiki', series: 'Zeta', pilot: 'Quattro', hp: 58, en: 4, cost: 65, colors: ['#fbbf24','#b45309','#ef4444'], style: 'gundam',
+    passive: 'Anti-Beam Coating: 4 Base EN & +3 Shield', atkMult: 1.05, shdBonus: 3, hintBonus: 0, grmBonus: 0 },
+  { id: 'qubeley', name: 'AMX-004 Qubeley', series: 'Zeta', pilot: 'Haman', hp: 64, en: 3, cost: 70, colors: ['#f8fafc','#db2777','#a855f7'], style: 'boss',
+    passive: 'Funnel Swarm: +0.35x Grammar Core & +2 Shield', atkMult: 1.05, shdBonus: 2, hintBonus: 0, grmBonus: 0.35 },
+  { id: 'zz', name: 'MSZ-010 ZZ Gundam', series: 'ZZ', pilot: 'Judau', hp: 74, en: 3, cost: 75, colors: ['#f1f5f9','#2563eb','#ef4444'], style: 'gundam',
+    passive: 'High Mega Cannon: +30% DMG on 5+ card sentences', atkMult: 1.1, shdBonus: 0, hintBonus: 0, grmBonus: 0, longBonus: 1.3 },
+  { id: 'f91', name: 'Gundam F91', series: 'F91', pilot: 'Seabook', hp: 60, en: 4, cost: 80, colors: ['#f8fafc','#0284c7','#fbbf24'], style: 'gundam',
+    passive: 'MEPE Afterimage: 4 Base EN & +25% first-try DMG', atkMult: 1.05, shdBonus: 0, hintBonus: 0, grmBonus: 0, critFirst: true },
+  { id: 'wing0', name: 'Wing Zero (EW)', series: 'Wing', pilot: 'Heero', hp: 58, en: 4, cost: 70, colors: ['#f8fafc','#0284c7','#fbbf24'], style: 'gundam',
+    passive: 'Zero System: 4 Base EN & +1 Hint/battle', atkMult: 1.05, shdBonus: 0, hintBonus: 1, grmBonus: 0 },
+  { id: 'deathscythe', name: 'Deathscythe Hell', series: 'Wing', pilot: 'Duo', hp: 58, en: 3, cost: 65, colors: ['#1e293b','#475569','#fbbf24'], style: 'gundam',
+    passive: 'Active Cloak: +4 Shield & +25% first-try DMG', atkMult: 1.05, shdBonus: 4, hintBonus: 0, grmBonus: 0, critFirst: true },
+  { id: 'heavyarms', name: 'Heavyarms Custom', series: 'Wing', pilot: 'Trowa', hp: 70, en: 4, cost: 75, colors: ['#0f766e','#1e3a8a','#fb923c'], style: 'gundam',
+    passive: 'Full Open Attack: 4 Base EN & +15% Attack', atkMult: 1.15, shdBonus: 0, hintBonus: 0, grmBonus: 0 },
+  { id: 'tallgeese', name: 'OZ-00MS Tallgeese', series: 'Wing', pilot: 'Zechs', hp: 64, en: 3, cost: 75, colors: ['#f8fafc','#eab308','#ef4444'], style: 'boss',
+    passive: 'Vernier Thrust: +20% Attack & +3 Shield', atkMult: 1.2, shdBonus: 3, hintBonus: 0, grmBonus: 0 },
+  { id: 'epyon', name: 'Gundam Epyon', series: 'Wing', pilot: 'Zechs', hp: 66, en: 3, cost: 90, colors: ['#991b1b','#1e293b','#22c55e'], style: 'gundam',
+    passive: 'Epyon System: +1 Hint & +20% Attack', atkMult: 1.2, shdBonus: 0, hintBonus: 1, grmBonus: 0 },
+  { id: 'god', name: 'God (Burning) Gundam', series: 'G Gundam', pilot: 'Domon', hp: 66, en: 3, cost: 85, colors: ['#f8fafc','#ef4444','#fbbf24'], style: 'gundam',
+    passive: 'Hyper Mode: Every 3-streak deals +50% DMG', atkMult: 1.15, shdBonus: 0, hintBonus: 0, grmBonus: 0, transAm: true },
+  { id: 'master', name: 'Master Gundam', series: 'G Gundam', pilot: 'Master Asia', hp: 68, en: 3, cost: 95, colors: ['#1e1b4b','#4c1d95','#ef4444'], style: 'boss',
+    passive: 'Darkness Finger: +25% Attack & +4 HP on kill', atkMult: 1.25, shdBonus: 0, hintBonus: 0, grmBonus: 0, healBreak: 4 },
+  { id: 'doublex', name: 'Gundam Double X', series: 'Gundam X', pilot: 'Garrod', hp: 64, en: 3, cost: 95, colors: ['#f8fafc','#1e3a8a','#fde047'], style: 'gundam',
+    passive: 'Twin Satellite Cannon: +35% DMG on 5+ card sentences', atkMult: 1.1, shdBonus: 0, hintBonus: 0, grmBonus: 0, longBonus: 1.35 },
+  { id: 'freedom', name: 'ZGMF-X10A Freedom', series: 'SEED', pilot: 'Kira', hp: 66, en: 3, cost: 90, colors: ['#f1f5f9','#1d4ed8','#ef4444'], style: 'gundam',
+    passive: 'Multi-Lock: +30% DMG on 5+ card sentences', atkMult: 1.05, shdBonus: 2, hintBonus: 0, grmBonus: 0, longBonus: 1.3 },
+  { id: 'strikefreedom', name: 'Strike Freedom', series: 'SEED Destiny', pilot: 'Kira', hp: 70, en: 4, cost: 145, colors: ['#f8fafc','#1e40af','#fbbf24'], style: 'gundam',
+    passive: 'Super DRAGOON: 4 EN, +30% 5+ cards & +3 Shield', atkMult: 1.1, shdBonus: 3, hintBonus: 0, grmBonus: 0.2, longBonus: 1.3 },
+  { id: 'destiny', name: 'Destiny Gundam', series: 'SEED Destiny', pilot: 'Shinn', hp: 66, en: 3, cost: 115, colors: ['#e2e8f0','#dc2626','#38bdf8'], style: 'gundam',
+    passive: 'Wings of Light: +25% first-try & 3-streak +50%', atkMult: 1.1, shdBonus: 0, hintBonus: 0, grmBonus: 0, critFirst: true, transAm: true },
+  { id: 'exia', name: 'GN-001 Gundam Exia', series: '00', pilot: 'Setsuna', hp: 60, en: 3, cost: 95, colors: ['#e2e8f0','#0ea5e9','#34d399'], style: 'gundam',
+    passive: 'Trans-Am: Every 3-streak deals +50% DMG', atkMult: 1.1, shdBonus: 0, hintBonus: 0, grmBonus: 0, transAm: true },
+  { id: '00raiser', name: '00 Raiser', series: '00', pilot: 'Setsuna', hp: 70, en: 4, cost: 160, colors: ['#f8fafc','#0284c7','#34d399'], style: 'gundam',
+    passive: 'Twin Drive: 4 EN, Trans-Am & +0.3x Grammar Core', atkMult: 1.15, shdBonus: 2, hintBonus: 0, grmBonus: 0.3, transAm: true },
+  { id: 'unicorn', name: 'RX-0 Unicorn Gundam', series: 'Unicorn', pilot: 'Banagher', hp: 64, en: 3, cost: 110, colors: ['#ffffff','#e2e8f0','#f43f5e'], style: 'gundam',
+    passive: 'NT-D Mode: Grammar Core cards gain +0.45x', atkMult: 1.05, shdBonus: 0, hintBonus: 0, grmBonus: 0.45 },
+  { id: 'banshee', name: 'Banshee Norn', series: 'Unicorn', pilot: 'Riddhe', hp: 68, en: 3, cost: 120, colors: ['#0f172a','#1e293b','#f59e0b'], style: 'gundam',
+    passive: 'Armed Armor: +4 Shield & +0.35x Grammar Core', atkMult: 1.1, shdBonus: 4, hintBonus: 0, grmBonus: 0.35 },
+  { id: 'sinanju', name: 'MSN-06S Sinanju', series: 'Unicorn', pilot: 'Full Frontal', hp: 70, en: 3, cost: 125, colors: ['#dc2626','#7f1d1d','#fbbf24'], style: 'boss',
+    passive: 'Red Comet II: +25% first-try & +15% Attack', atkMult: 1.15, shdBonus: 2, hintBonus: 0, grmBonus: 0, critFirst: true },
+  { id: 'kshatriya', name: 'NZ-666 Kshatriya', series: 'Unicorn', pilot: 'Marida', hp: 80, en: 3, cost: 130, colors: ['#15803d','#14532d','#fbbf24'], style: 'boss',
+    passive: 'Quad Binders: 80 HP & +6 Shield per sentence', atkMult: 1.0, shdBonus: 6, hintBonus: 0, grmBonus: 0.2 },
+  { id: 'sazabi', name: 'MSN-04 Sazabi', series: 'CCA', pilot: 'Char', hp: 76, en: 3, cost: 140, colors: ['#b91c1c','#7f1d1d','#fbbf24'], style: 'boss',
+    passive: 'Psycoframe: +5 Shield & +15% Attack', atkMult: 1.15, shdBonus: 5, hintBonus: 0, grmBonus: 0 },
+  { id: 'nu', name: 'RX-93 ν Gundam', series: 'CCA', pilot: 'Amuro', hp: 68, en: 4, cost: 155, colors: ['#f8fafc','#1e293b','#fbbf24'], style: 'gundam',
+    passive: 'Fin Funnels: 4 EN, +4 Shield & +0.25x Grammar', atkMult: 1.1, shdBonus: 4, hintBonus: 0, grmBonus: 0.25 },
+  { id: 'hinu', name: 'RX-93-ν2 Hi-ν Gundam', series: 'CCA', pilot: 'Amuro', hp: 74, en: 4, cost: 185, colors: ['#f8fafc','#6366f1','#38bdf8'], style: 'gundam',
+    passive: 'Hyper Mega Bazooka: 4 EN, +1 Hint & +0.35x Grammar', atkMult: 1.15, shdBonus: 4, hintBonus: 1, grmBonus: 0.35 },
+  { id: 'xi', name: 'RX-105 Ξ (Xi) Gundam', series: 'Hathaway', pilot: 'Hathaway', hp: 78, en: 4, cost: 165, colors: ['#f8fafc','#1d4ed8','#f59e0b'], style: 'gundam',
+    passive: 'Minovsky Flight: 4 EN & +20% Attack', atkMult: 1.2, shdBonus: 3, hintBonus: 0, grmBonus: 0.2 },
+  { id: 'barbatos', name: 'Barbatos Lupus Rex', series: 'IBO', pilot: 'Mikazuki', hp: 74, en: 3, cost: 115, colors: ['#e2e8f0','#334155','#f59e0b'], style: 'gundam',
+    passive: 'Alaya-Vijnana: Heal 5 HP on kill & +15% Attack', atkMult: 1.15, shdBonus: 0, hintBonus: 0, grmBonus: 0, healBreak: 5 },
+  { id: 'aerial', name: 'XVX-016 Gundam Aerial', series: 'WfM', pilot: 'Suletta', hp: 64, en: 3, cost: 105, colors: ['#f8fafc','#2563eb','#38bdf8'], style: 'gundam',
+    passive: 'GUND-BITs: +4 Shield & +0.3x Grammar Core', atkMult: 1.05, shdBonus: 4, hintBonus: 1, grmBonus: 0.3 },
+  { id: 'calibarn', name: 'X-EX01 Gundam Calibarn', series: 'WfM', pilot: 'Suletta', hp: 68, en: 4, cost: 175, colors: ['#ffffff','#e2e8f0','#a78bfa'], style: 'gundam',
+    passive: 'Permet Score 8: 4 EN, +0.45x Grammar & +1 Hint', atkMult: 1.15, shdBonus: 3, hintBonus: 1, grmBonus: 0.45 },
+  { id: 'turna', name: 'WD-M01 Turn A Gundam', series: 'Turn A', pilot: 'Loran', hp: 84, en: 4, cost: 220, colors: ['#f8fafc','#3b82f6','#fbbf24'], style: 'gundam',
+    passive: 'Moonlight Butterfly: Start run with 1 Relic & 4 EN', atkMult: 1.18, shdBonus: 3, hintBonus: 1, grmBonus: 0.25, startRelic: true }
+];
+
+// ---- Permanent Hangar Upgrades ----
+const HANGAR_UPGRADES = [
+  { id: 'hp', name: 'Titanium Hull', desc: '+6 Max HP per rank', max: 5, baseCost: 20, step: 15 },
+  { id: 'hand', name: 'Expanded Hand Bay', desc: '+1 Hand Size in Free Grammar mode', max: 2, baseCost: 45, step: 45 },
+  { id: 'en', name: 'Minovsky Capacitor', desc: '+1 Max EN Cell per battle', max: 2, baseCost: 50, step: 60 },
+  { id: 'gold', name: 'Supply Stipend', desc: '+25 Starting Gold per run', max: 4, baseCost: 25, step: 20 },
+  { id: 'hint', name: 'Haro Hint Core', desc: '+1 Free Hint Charge per battle', max: 3, baseCost: 30, step: 25 },
+  { id: 'jade', name: 'Jade Extractor', desc: '+20% Jade Essence earned', max: 4, baseCost: 35, step: 30 }
+];
+
+// ---- Unlockable Grammar Packs ----
+const GRAMMAR_PACKS = [
+  { id: 'core', name: 'Core HSK 1–6 & Keep News', desc: 'All HSK 1–6 grammar + your Google Keep vocabulary', cost: 0, unlocked: true },
+  { id: 'aspect', name: 'Aspect & Complements (了/过/着/完)', desc: 'Unlocks +12 aspect & resultative complement drills + high-mult particles', cost: 35 },
+  { id: 'conj', name: 'Logic & Conjunctions (虽然/因为/只要)', desc: 'Unlocks multi-clause connector sentences & combo cards', cost: 45 },
+  { id: 'formal', name: 'HSK 5–6 Formal Discourse (随着/由于/进而)', desc: 'Unlocks news-grade & formal HSK 5–6 sentence structures', cost: 60 },
+  { id: 'babei', name: '把 / 被 / 比 Mastery Pack', desc: 'Unlocks advanced disposal, passive & comparative combat drills', cost: 55 }
+];
+
+// ---- Relics (Special Items from Shop / Elites / Events) ----
+const RELICS = [
+  { id: 'haro', name: '🤖 Haro Translator', desc: '+1 Hint charge every battle', cost: 45 },
+  { id: 'psycommu', name: '🔮 Psycommu Sensor', desc: 'Grammar Core cards deal +0.3x multiplier', cost: 55 },
+  { id: 'reactor', name: '🔋 Minovsky Reactor', desc: '+1 Max EN Cell', cost: 65 },
+  { id: 'beamshd', name: '🛡️ Beam Shield Gen', desc: '+4 Shield whenever you play a valid sentence', cost: 50 },
+  { id: 'nanobot', name: '🔧 Repair Nanobots', desc: 'Heal 5 HP after every battle', cost: 50 },
+  { id: 'vfin', name: '⚡ V-Fin Stabilizer', desc: '+4 flat Attack on every valid sentence', cost: 55 },
+  { id: 'bounty', name: '🪙 Colony Trade License', desc: '+30% Gold from battles', cost: 45 },
+  { id: 'newtype', name: '✨ Newtype Chrono', desc: 'Recharge also grants +6 Shield', cost: 48 }
+];
+
+// ---- Pirates Outlaws Card Role Classifier ----
+const GRAMMAR_SET = new Set([
+  '了','过','着','把','被','比','的','得','地','吗','呢','吧','在','从','对','给','跟','向','往','离','让','叫',
+  '因为','所以','虽然','但是','如果','就','不仅','而且','只要','只有','才','为了','除了','以外','不管','都','随着','由于','因此','即使','也','既然','从而','进而','与其','不如','以','为例','至','于','与','以及','并','而','却'
+]);
+const SKILL_SET = new Set([
+  '很','非常','太','最','更','挺','真','不','没','没有','别','不要','已经','正在','一直','总是','常常','经常','从来','刚','刚才','马上','立刻','终于','突然','快','慢慢','逐渐','不断','越来越','完全','真正','亲自','提前','按时','连续','自动','稳稳地','安全地','清楚地','公平地','自由地','高兴地','迅速','大幅','较强','普遍','仍','约','至少','进一步','可以','能','能够','会','要','想','应该','必须','可能','也许','愿意','打算','准备','需要','希望','好','大','小','多','少','新','老','高','低','贵','便宜','安全','公平','自由','透明','准确','顺利','宝贵','重要','简单','方便','困难','贫穷','平等','大方','平稳','平安','值得','紧张','舒服','聪明','新鲜','古老','精彩','强大','沉重','庞大','平凡','紧密','灵活','先进','绝对'
+]);
+const VERB_SET = new Set([
+  '是','有','去','来','做','看','听','说','读','写','吃','喝','买','卖','学','学习','工作','休息','住','坐','走','跑','飞','开','关','打','玩','爱','喜欢','认识','知道','觉得','认为','告诉','问','回答','帮助','照顾','送','拿','放','找','给','用','穿','戴','洗','唱','画','教','开始','结束','完成','参加','离开','回','回来','回家','回去','进入','出来','起来','下去','下来','发现','决定','同意','拒绝','保护','吸引','培养','投资','交易','开放','分析','维修','重复','设计','发射','回收','生产','继续','感受','邀请','尊重','预测','增长','控制','减少','研究','禁止','推迟','讨论','投票','购物','消费','支持','庆祝','升级','停留','服务','预订','支付','摘','救治','管理','鼓励','到达','节约','下棋','避开','捐款','改变','提交','排队','抓','放松','省','安排','感恩','谈','签','出错','开机','等于','存','上当','整理','带领','出发','参观','后悔','缩短','合作','销售','翻译','解释','出版','珍惜','加班','祈祷','敬拜','祷告','分享','指出','超越','接纳','呼吁','跨越','关怀','善待','活出','宣布','上调','表示','上升','降低','放缓','持续','回升','走强','预计','发表','成立','制定','防范','攻击','增强','保证','接受','追求','停止','推进','融入','监测','应对','参与','探讨','消耗','增加','分配','看懂','吃完','做完','读完','买到','找到','洗干净','抓住','记住'
+]);
+
+const JP_GRAMMAR_SET = new Set([
+  'は','が','を','に','で','へ','と','から','まで','の','も','や','か','より','ので','のに','けれど','けど','て','ながら',
+  'ように','ために','ば','たら','おかげで','せいで','について','に対して','に関して','ばかりでなく','にもかかわらず',
+  'につれて','わけにはいかない','ざるを得ない','を問わず','に至って','あっての','ならではの','こそ','さえ','しか','ばかり'
+]);
+const JP_VERB_SET = new Set([
+  'です','ます','飲みます','食べます','行きます','見ます','読みます','買います','勉強します','働きます','話します',
+  '飲んだ','食べた','行った','見た','買った','勉強した','働いた','話した','飲みません','行きません','見ませんでした',
+  '飲みたい','行きたい','買いたい','食べたい','作ります','守ります','開発します','分析します','研究します','发射します',
+  '回収しました','発表しました','参加します','続けます','信じます','変わります','減りました','増えました','必要です',
+  'できます','わかります','あります','います','降りる','降る','走る','読む','書く','使う','選ぶ','決める','続ける',
+  '行かなければなりません','読めます','食べられます','褒められました','待っています','住んでいます','知っています',
+  '達成した','解決した','影響を受ける','維持する','追求する','克服した','認められた','避けられない','許されない'
+]);
+const JP_SKILL_SET = new Set([
+  'とても','すごく','あまり','ぜんぜん','いつも','よく','ときどき','もう','まだ','すぐ','ゆっくり','だんだん','ますます',
+  'きっと','たぶん','ぜひ','必ず','絶対に','完全に','安全に','正確に','自由に','公平に','新しい','古い','高い','安い',
+  '大きい','小さい','おいしい','楽しい','忙しい','難しい','簡単だ','便利だ','大切だ','重要だ','安全だ','静かだ','有名だ'
+]);
+
+function classifyToken(tok) {
+  if (JP_GRAMMAR_SET.has(tok) || GRAMMAR_SET.has(tok)) return { role: 'grm', icon: '🔥', label: 'CORE', atk: 0, shd: 0, mult: 1.35 };
+  if (JP_VERB_SET.has(tok) || VERB_SET.has(tok)) return { role: 'atk', icon: '⚔️', label: 'ATK', atk: 7, shd: 0, mult: 1.0 };
+  if (JP_SKILL_SET.has(tok) || SKILL_SET.has(tok)) return { role: 'skl', icon: '⚡', label: 'MOD', atk: 3, shd: 3, mult: 1.1 };
+  return { role: 'def', icon: '🛡️', label: 'ARM', atk: 2, shd: 4, mult: 1.0 };
+}
+
+// ---- Curated HSK 1–6 + Google Keep Sentence Bank ----
+// Each entry: { id, hsk, src, pack, pat, tokens, en, py, exp }
+const SENTENCE_BANK = [
+  // === HSK 1 (Basics: SVO, 是, 有, 不, 吗, 在, 很, Time) ===
+  { id:'s101', hsk:1, src:'HSK', pack:'core', pat:'SVO', tokens:['我','每天','喝','咖啡'], en:'I drink coffee every day.', py:'Wǒ měitiān hē kāfēi.', exp:'Time words (每天) go right after the subject and before the verb.' },
+  { id:'s102', hsk:1, src:'HSK', pack:'core', pat:'是-Sentence', tokens:['他','是','我的','老师'], en:'He is my teacher.', py:'Tā shì wǒ de lǎoshī.', exp:'Subject + 是 + Noun links two nouns directly.' },
+  { id:'s103', hsk:1, src:'HSK', pack:'core', pat:'Negation', tokens:['我','今天','不','去','学校'], en:'I am not going to school today.', py:'Wǒ jīntiān bù qù xuéxiào.', exp:'不 negates present/future actions and goes directly before the verb.' },
+  { id:'s104', hsk:1, src:'HSK', pack:'core', pat:'Location 在', tokens:['我','在','家','看','书'], en:'I read books at home.', py:'Wǒ zài jiā kàn shū.', exp:'Location (在 + place) comes BEFORE the verb in Mandarin.' },
+  { id:'s105', hsk:1, src:'HSK', pack:'core', pat:'Question 吗', tokens:['你','喜欢','吃','中国菜','吗'], en:'Do you like eating Chinese food?', py:'Nǐ xǐhuan chī Zhōngguócài ma?', exp:'Add 吗 at the very end of a statement to form a yes/no question.' },
+  { id:'s106', hsk:1, src:'HSK', pack:'core', pat:'Adjective 很', tokens:['今天','天气','很','好'], en:'The weather is very good today.', py:'Jīntiān tiānqì hěn hǎo.', exp:'Adjectives act as predicates linked with 很 (no 是 needed).' },
+  { id:'s107', hsk:1, src:'HSK', pack:'core', pat:'Time + Verb', tokens:['我们','明天','去','北京'], en:'We are going to Beijing tomorrow.', py:'Wǒmen míngtiān qù Běijīng.', exp:'Time (明天) precedes the verb (去), never at the end like English.' },
+  { id:'s108', hsk:1, src:'HSK', pack:'core', pat:'Possession 有', tokens:['我','有','三','本','中文书'], en:'I have three Chinese books.', py:'Wǒ yǒu sān běn Zhōngwénshū.', exp:'Numbers require a measure word (本 for books) before the noun.' },
+  { id:'s109', hsk:1, src:'HSK', pack:'core', pat:'Modal 想', tokens:['她','想','买','新','电脑'], en:'She wants to buy a new computer.', py:'Tā xiǎng mǎi xīn diànnǎo.', exp:'Modal verbs like 想 go immediately before the main verb.' },
+  { id:'s110', hsk:1, src:'HSK', pack:'core', pat:'Negation 没', tokens:['我','昨天','没有','看','电影'], en:'I did not watch a movie yesterday.', py:'Wǒ zuótiān méiyǒu kàn diànyǐng.', exp:'Use 没有 (not 不) to negate completed past actions.' },
+  { id:'s111', hsk:1, src:'HSK', pack:'core', pat:'Time + Place', tokens:['他','上午','在','医院','工作'], en:'He works at the hospital in the morning.', py:'Tā shàngwǔ zài yīyuàn gōngzuò.', exp:'Mandarin order: Subject + Time + Place + Verb.' },
+  { id:'s112', hsk:1, src:'HSK', pack:'core', pat:'SVO', tokens:['朋友','请','我','喝','茶'], en:'My friend invites me to drink tea.', py:'Péngyou qǐng wǒ hē chá.', exp:'Pivotal structure: Subject + 请 + Person + Verb.' },
+
+  // === HSK 2 (了, 比, 因为所以, 正在, Modal, Keep easy) ===
+  { id:'s201', hsk:2, src:'HSK', pack:'core', pat:'Aspect 了', tokens:['我','昨天','买','了','新','手机'], en:'I bought a new phone yesterday.', py:'Wǒ zuótiān mǎi le xīn shǒujī.', exp:'Place 了 directly after the verb to mark a completed action.' },
+  { id:'s202', hsk:2, src:'HSK', pack:'core', pat:'比-Comparison', tokens:['今天','比','昨天','更','冷'], en:'Today is even colder than yesterday.', py:'Jīntiān bǐ zuótiān gèng lěng.', exp:'A + 比 + B + (更) + Adjective expresses comparison.' },
+  { id:'s203', hsk:2, src:'HSK', pack:'core', pat:'因为…所以…', tokens:['因为','下雨','所以','我','在','家'], en:'Because it is raining, I stay at home.', py:'Yīnwèi xiàyǔ, suǒyǐ wǒ zài jiā.', exp:'因为 (because) introduces the cause and 所以 (so) introduces the result.' },
+  { id:'s204', hsk:2, src:'HSK', pack:'core', pat:'Progressive 正在', tokens:['工人','正在','生产','新','汽车'], en:'Workers are currently producing new cars.', py:'Gōngrén zhèngzài shēngchǎn xīn qìchē.', exp:'正在 before the verb indicates an action currently in progress.' },
+  { id:'s205', hsk:2, src:'HSK', pack:'core', pat:'Distance 离', tokens:['公司','离','我','家','很','近'], en:'The company is very close to my home.', py:'Gōngsī lí wǒ jiā hěn jìn.', exp:'A + 离 + B + 很近/很远 expresses distance between two places.' },
+  { id:'s206', hsk:2, src:'HSK', pack:'core', pat:'Complement 得', tokens:['他','中文','说','得','非常','好'], en:'He speaks Chinese very well.', py:'Tā Zhōngwén shuō de fēicháng hǎo.', exp:'Verb + 得 + Adverb/Adj evaluates how well an action is performed.' },
+  { id:'s207', hsk:2, src:'Keep', pack:'core', pat:'SVO', tokens:['这个','新','产品','很','吸引','消费者'], en:'This new product really attracts consumers.', py:'Zhège xīn chǎnpǐn hěn xīyǐn xiāofèizhě.', exp:'From your Keep notes: 吸引 (attract) + 消费者 (consumers).' },
+  { id:'s208', hsk:2, src:'Keep', pack:'core', pat:'比-Comparison', tokens:['网上','购物','比','以前','更','方便'], en:'Online shopping is more convenient than before.', py:'Wǎngshàng gòuwù bǐ yǐqián gèng fāngbiàn.', exp:'Keep vocab: 购物 (shopping) in a 比 comparison.' },
+  { id:'s209', hsk:2, src:'HSK', pack:'aspect', pat:'Aspect 过', tokens:['你','去','过','新加坡','吗'], en:'Have you ever been to Singapore?', py:'Nǐ qù guo Xīnjiāpō ma?', exp:'Verb + 过 expresses past life experience.' },
+  { id:'s210', hsk:2, src:'Keep', pack:'core', pat:'Modal 可以', tokens:['游客','可以','在','网上','预订','酒店'], en:'Tourists can book hotels online.', py:'Yóukè kěyǐ zài wǎngshàng yùdìng jiǔdiàn.', exp:'Keep vocab: Subject + 可以 + Place + Verb + Object.' },
+  { id:'s211', hsk:2, src:'Keep', pack:'core', pat:'Negation 不', tokens:['我们','现在','不用','戴','眼镜'], en:'We do not need to wear glasses now.', py:'Wǒmen xiànzài bùyòng dài yǎnjìng.', exp:'不用 means "no need to" and precedes the verb 戴 (wear).' },
+  { id:'s212', hsk:2, src:'HSK', pack:'aspect', pat:'Result 完', tokens:['我','已经','做完','今天','的','任务'], en:'I have already finished today’s task.', py:'Wǒ yǐjīng zuòwán jīntiān de rènwu.', exp:'已经 + Verb-完 marks a completed resultative action.' },
+
+  // === HSK 3 (把, 被, 虽然但是, 如果就, 越来越, 过/着, Keep) ===
+  { id:'s301', hsk:3, src:'HSK', pack:'core', pat:'把-Structure', tokens:['请','把','资料','整理','好'], en:'Please organize the materials well.', py:'Qǐng bǎ zīliào zhěnglǐ hǎo.', exp:'把 moves the object (资料) before the verb (整理) + result (好).' },
+  { id:'s302', hsk:3, src:'HSK', pack:'core', pat:'被-Passive', tokens:['重要','数据','被','密码','保护','了'], en:'Important data was protected by encryption.', py:'Zhòngyào shùjù bèi mìmǎ bǎohù le.', exp:'Receiver + 被 + Doer + Verb + 了 forms the passive voice.' },
+  { id:'s303', hsk:3, src:'HSK', pack:'core', pat:'虽然…但是…', tokens:['虽然','工作','很','忙','但是','非常','值得'], en:'Although work is busy, it is very worthwhile.', py:'Suīrán gōngzuò hěn máng, dànshì fēicháng zhíde.', exp:'虽然…但是… pairs "although" with "but" (both are used in Chinese).' },
+  { id:'s304', hsk:3, src:'HSK', pack:'core', pat:'如果…就…', tokens:['如果','价格','降低','订单','就','会','增长'], en:'If prices drop, orders will grow.', py:'Rúguǒ jiàgé jiàngdī, dìngdān jiù huì zēngzhǎng.', exp:'如果 introduces the condition; 就 connects directly to the result.' },
+  { id:'s305', hsk:3, src:'Keep', pack:'core', pat:'把-Structure', tokens:['科学家','把','火箭','安全地','回收','了'], en:'Scientists safely recovered the rocket.', py:'Kēxuéjiā bǎ huǒjiàn ānquán de huíshōu le.', exp:'Keep vocab: 把 + Object + Adverb(地) + Verb + 了.' },
+  { id:'s306', hsk:3, src:'Keep', pack:'core', pat:'越来越', tokens:['全球','投资','的','机会','越来越','多'], en:'Global investment opportunities are growing more numerous.', py:'Quánqiú tóuzī de jīhuì yuèláiyuè duō.', exp:'越来越 + Adjective means "more and more...".' },
+  { id:'s307', hsk:3, src:'Keep', pack:'core', pat:'把-Structure', tokens:['牧师','把','信仰','分享','给','大家'], en:'The pastor shared faith with everyone.', py:'Mùshī bǎ xìnyǎng fēnxiǎng gěi dàjiā.', exp:'把 + Object + Verb + 给 + Recipient.' },
+  { id:'s308', hsk:3, src:'HSK', pack:'babei', pat:'被-Passive', tokens:['旧','标准','被','新','规定','改变','了'], en:'The old standard was changed by the new rule.', py:'Jiù biāozhǔn bèi xīn guīdìng gǎibiàn le.', exp:'Passive 被 emphasizes how the subject was affected.' },
+  { id:'s309', hsk:3, src:'Keep', pack:'core', pat:'为了', tokens:['为了','保护','数据','公司','升级','了','系统'], en:'In order to protect data, the company upgraded the system.', py:'Wèile bǎohù shùjù, gōngsī shēngjí le xìtǒng.', exp:'为了 + Purpose comes at the start of the sentence before the main clause.' },
+  { id:'s310', hsk:3, src:'Keep', pack:'aspect', pat:'Aspect 着', tokens:['货架','上','放','着','新鲜','海鲜'], en:'Fresh seafood is placed on the store shelf.', py:'Huòjià shàng fàng zhe xīnxiān hǎixiān.', exp:'Place + Verb + 着 + Noun describes an ongoing state of existence.' },
+  { id:'s311', hsk:3, src:'Keep', pack:'core', pat:'把-Structure', tokens:['公司','把','新','模型','推迟','了'], en:'The company postponed the new model.', py:'Gōngsī bǎ xīn móxíng tuīchí le.', exp:'Keep vocab: 把 + 新模型 + 推迟 + 了.' },
+  { id:'s312', hsk:3, src:'HSK', pack:'conj', pat:'一边…一边…', tokens:['机器人','一边','走','一边','避开','障碍'], en:'The robot avoids obstacles while walking.', py:'Jīqìrén yìbiān zǒu, yìbiān bìkāi zhàng’ài.', exp:'一边 V1 一边 V2 expresses two simultaneous actions.' },
+
+  // === HSK 4 (不仅而且, 只要就, 只有才, 除了以外, 不管都, Keep) ===
+  { id:'s401', hsk:4, src:'Keep', pack:'core', pat:'不仅…而且…', tokens:['新','算法','不仅','快','而且','非常','安全'], en:'The new algorithm is not only fast, but also very safe.', py:'Xīn suànfǎ bùjǐn kuài, érqiě fēicháng ānquán.', exp:'不仅…而且… links two escalating qualities ("not only... but also...").' },
+  { id:'s402', hsk:4, src:'Keep', pack:'core', pat:'只要…就…', tokens:['只要','提前','提交','资料','电脑','就','自动','检查'], en:'As long as you submit data in advance, the computer checks automatically.', py:'Zhǐyào tíqián tíjiāo zīliào, diànnǎo jiù zìdòng jiǎnchá.', exp:'只要 (as long as) marks a sufficient condition paired with 就.' },
+  { id:'s403', hsk:4, src:'Keep', pack:'core', pat:'只有…才…', tokens:['只有','尊重','法律','社会','才','会','公平'], en:'Only by respecting the law will society be fair.', py:'Zhǐyǒu zūnzhòng fǎlǜ, shèhuì cái huì gōngpíng.', exp:'只有 (only if) marks a necessary condition paired with 才.' },
+  { id:'s404', hsk:4, src:'Keep', pack:'core', pat:'不管…都…', tokens:['不管','世界','怎么','改变','信仰','都','不变'], en:'No matter how the world changes, faith stays unchanged.', py:'Bùguǎn shìjiè zěnme gǎibiàn, xìnyǎng dōu búbiàn.', exp:'不管…都… means "no matter..., still/all...".' },
+  { id:'s405', hsk:4, src:'Keep', pack:'conj', pat:'除了…以外', tokens:['除了','价格','透明','以外','服务','也','很','好'], en:'Besides transparent prices, the service is also great.', py:'Chúle jiàgé tòumíng yǐwài, fúwù yě hěn hǎo.', exp:'除了…以外…也… means "in addition to..., also...".' },
+  { id:'s406', hsk:4, src:'Keep', pack:'core', pat:'把-Structure', tokens:['团队','重新','把','圣经','翻译','得','很','准确'], en:'The team re-translated the Bible very accurately.', py:'Tuánduì chóngxīn bǎ Shèngjīng fānyì de hěn zhǔnquè.', exp:'Combines 把 with a Verb + 得 + Adj degree complement.' },
+  { id:'s407', hsk:4, src:'Keep', pack:'babei', pat:'被-Passive', tokens:['芯片','供应','被','大','订单','减少','了'], en:'Chip supply was reduced by large orders.', py:'Xīnpiàn gōngyìng bèi dà dìngdān jiǎnshǎo le.', exp:'Keep vocab: 芯片供应 + 被 + 大订单 + 减少了.' },
+  { id:'s408', hsk:4, src:'HSK', pack:'core', pat:'通过', tokens:['我们','通过','合作','提高','了','工作','效率'], en:'We improved work efficiency through cooperation.', py:'Wǒmen tōngguò hézuò tígāo le gōngzuò xiàolǜ.', exp:'通过 + Method comes before the main verb (提高).' },
+  { id:'s409', hsk:4, src:'Keep', pack:'core', pat:'对…有', tokens:['她','对','太空','技术','有','很深','的','印象'], en:'She has a deep impression of space technology.', py:'Tā duì tàikōng jìshù yǒu hěnshēn de yìnxiàng.', exp:'Subject + 对 + Target + 有…印象.' },
+  { id:'s410', hsk:4, src:'Keep', pack:'aspect', pat:'Result 到', tokens:['飞船','顺利','到达','了','空间站'], en:'The spacecraft smoothly arrived at the space station.', py:'Fēichuán shùnlì dàodá le kōngjiānzhàn.', exp:'Keep vocab: 航天/空间站 with adverb 顺利 before verb 到达.' },
+  { id:'s411', hsk:4, src:'Keep', pack:'core', pat:'Negation 别', tokens:['遇到','压力','时','不要','忘记','放松'], en:'When facing stress, do not forget to relax.', py:'Yùdào yālì shí, búyào wàngjì fàngsōng.', exp:'...时 sets the time frame; 不要 gives a negative imperative.' },
+  { id:'s412', hsk:4, src:'Keep', pack:'conj', pat:'既然…就…', tokens:['既然','决定','投资','就','应该','分析','风险'], en:'Since you decided to invest, you should analyze the risk.', py:'Jìrán juédìng tóuzī, jiù yīnggāi fēnxī fēngxiǎn.', exp:'既然 (since/now that) pairs with 就 to draw a logical conclusion.' },
+
+  // === HSK 5 (随着, 由于因此, 即使也, 不仅而且, Keep Economy/Tech/Faith) ===
+  { id:'s501', hsk:5, src:'Keep', pack:'core', pat:'随着', tokens:['随着','人工智能','发展','安全','风险','不断','增强'], en:'As AI develops, safety risks continuously intensify.', py:'Suízhe réngōng zhìnéng fāzhǎn, ānquán fēngxiǎn búduàn zēngqiáng.', exp:'随着 + Event/Trend ("along with / as...") frames a parallel change.' },
+  { id:'s502', hsk:5, src:'Keep', pack:'core', pat:'由于…因此…', tokens:['由于','通胀','上升','央行','因此','上调','了','利率'], en:'Due to rising inflation, the central bank therefore raised interest rates.', py:'Yóuyú tōngzhàng shàngshēng, yāngháng yīncǐ shàngtiáo le lìlǜ.', exp:'Formal cause-effect pair: 由于 (due to) + 因此 (therefore).' },
+  { id:'s503', hsk:5, src:'Keep', pack:'core', pat:'即使…也…', tokens:['即使','遇到','困难','大家','也','坚持','梦想'], en:'Even if encountering difficulties, everyone still persists in their dream.', py:'Jíshǐ yùdào kùnnan, dàjiā yě jiānchí mèngxiǎng.', exp:'即使 (even if) introduces a hypothetical concession paired with 也.' },
+  { id:'s504', hsk:5, src:'Keep', pack:'formal', pat:'将-Disposal', tokens:['机构','将','先进','伦理','融入','工程','设计'], en:'The institution integrates advanced ethics into engineering design.', py:'Jīgòu jiāng xiānjìn lúnlǐ róngrù gōngchéng shèjì.', exp:'Formal written 将 functions like 把, moving the object before 融入.' },
+  { id:'s505', hsk:5, src:'Keep', pack:'core', pat:'以…为例', tokens:['牧师','以','圣经','为例','鼓励','大家','珍惜','生命'], en:'Using the Bible as an example, the pastor encouraged everyone to cherish life.', py:'Mùshī yǐ Shèngjīng wéilì, gǔlì dàjiā zhēnxī shēngmìng.', exp:'以 X 为例 ("taking X as an example") is a classic HSK 5 formal frame.' },
+  { id:'s506', hsk:5, src:'Keep', pack:'formal', pat:'受…影响', tokens:['全球','贸易','受','关税','政策','影响','放缓','了'], en:'Global trade slowed down under the impact of tariff policy.', py:'Quánqiú màoyì shòu guānshuì zhèngcè yǐngxiǎng fànghuǎn le.', exp:'受 + Cause + 影响 ("affected by...") is standard news Mandarin.' },
+  { id:'s507', hsk:5, src:'Keep', pack:'babei', pat:'把-Structure', tokens:['股票','市场','把','交易','时间','延长','至','每天'], en:'The stock market extended trading hours to every day.', py:'Gǔpiào shìchǎng bǎ jiāoyì shíjiān yáncháng zhì měitiān.', exp:'Combines 把 with formal preposition 至 ("up to / until").' },
+  { id:'s508', hsk:5, src:'Keep', pack:'core', pat:'与其…不如…', tokens:['与其','害怕','危机','不如','主动','应对','挑战'], en:'Rather than fearing crisis, it is better to proactively face challenges.', py:'Yǔqí hàipà wēijī, bùrú zhǔdòng yìngduì tiǎozhàn.', exp:'与其 A 不如 B compares two choices ("rather than A, better to B").' },
+  { id:'s509', hsk:5, src:'Keep', pack:'formal', pat:'不仅…还…', tokens:['医院','不仅','救治','病人','还','关心','心理','健康'], en:'The hospital not only treats patients, but also cares about mental health.', py:'Yīyuàn bùjǐn jiùzhì bìngrén, hái guānxīn xīnlǐ jiànkāng.', exp:'不仅…还… links two complementary actions.' },
+  { id:'s510', hsk:5, src:'Keep', pack:'core', pat:'为了…而…', tokens:['科学家','呼吁','制定','国际','标准','防范','网络','攻击'], en:'Scientists called for drafting international standards to guard against cyberattacks.', py:'Kēxuéjiā hūyù zhìdìng guójì biāozhǔn fángfàn wǎngluò gōngjī.', exp:'Serial verb chain from your Keep AI safety article.' },
+
+  // === HSK 6 (从而, 进而, 鉴于, 固然但是, 难免, Keep Mastery) ===
+  { id:'s601', hsk:6, src:'Keep', pack:'core', pat:'从而', tokens:['企业','采用','新','标准','从而','大幅','提高','效率'], en:'Enterprises adopted new standards, thereby substantially raising efficiency.', py:'Qǐyè cǎiyòng xīn biāozhǔn, cóng’ér dàfú tígāo xiàolǜ.', exp:'从而 ("thereby / thus") links a method/action directly to its result.' },
+  { id:'s602', hsk:6, src:'Keep', pack:'formal', pat:'进而', tokens:['技术','革新','降低','能源','消耗','进而','保护','生态'], en:'Tech innovation lowers energy consumption and further protects ecology.', py:'Jìshù géxīn jiàngdī néngyuán xiāohào, jìn’ér bǎohù shēngtài.', exp:'进而 ("and further / proceeding to") signals a deeper next step.' },
+  { id:'s603', hsk:6, src:'Keep', pack:'core', pat:'鉴于', tokens:['鉴于','前景','存在','不确定性','央行','仍','保持','谨慎'], en:'Given the uncertainty in the outlook, the central bank still remains cautious.', py:'Jiànyú qiánjǐng cúnzài búquèdìngxìng, yāngháng réng bǎochí jǐnshèn.', exp:'鉴于 ("in view of / given that") introduces a formal premise.' },
+  { id:'s604', hsk:6, src:'Keep', pack:'formal', pat:'固然…但是…', tokens:['经济','繁荣','固然','重要','但是','公平','分配','更','关键'], en:'Economic prosperity is admittedly important, yet fair distribution is more crucial.', py:'Jīngjì fánróng gùrán zhòngyào, dànshì gōngpíng fēnpèi gèng guānjiàn.', exp:'固然…但是… ("admittedly..., however...") is an HSK 6 concession structure.' },
+  { id:'s605', hsk:6, src:'Keep', pack:'core', pat:'跨越/超越', tokens:['真正','的','怜悯','能够','超越','偏见','跨越','界限'], en:'True compassion can transcend prejudice and cross boundaries.', py:'Zhēnzhèng de liánmǐn nénggòu chāoyuè piānjiàn, kuàyuè jièxiàn.', exp:'Parallel 4-character verb-object rhythm from your Keep notes.' },
+  { id:'s606', hsk:6, src:'Keep', pack:'formal', pat:'通过…动态', tokens:['监管','通过','全过程','动态','监测','保证','系统','透明'], en:'Regulators ensure system transparency through full-lifecycle dynamic monitoring.', py:'Jiānguǎn tōngguò quánguòchéng dòngtài jiāncè bǎozhèng xìtǒng tòumíng.', exp:'HSK 6 formal prepositional phrase: 通过 + complex noun phrase + Verb.' },
+  { id:'s607', hsk:6, src:'Keep', pack:'core', pat:'难免', tokens:['在','全球','贸易','争端','中','市场','难免','面临','风险'], en:'Amid global trade disputes, markets inevitably face risks.', py:'Zài quánqiú màoyì zhēngduān zhōng, shìchǎng nánmiǎn miànlín fēngxiǎn.', exp:'在…中 frames the context; 难免 means "hard to avoid / inevitably".' },
+  { id:'s608', hsk:6, src:'Keep', pack:'babei', pat:'将-Disposal', tokens:['各方','呼吁','将','人类','福祉','放在','利益','之上'], en:'All sides urge placing human well-being above profit.', py:'Gèfāng hūyù jiāng rénlèi fúzhǐ fàngzài lìyì zhīshàng.', exp:'Formal 将 + Object + 放在…之上 ("place X above Y").' }
+];
+
+// ---- Free Grammar-Pattern Mode Word Pool (Categorized for real Chinese constituent validation!) ----
+// Categories: SUBJ, TIME, ADV, PREP, VERB, ASP, OBJ, ADJ, CONJ
+const FREE_CARDS_POOL = [
+  // Subjects
+  { zh:'我', cat:'SUBJ', hsk:1 }, { zh:'我们', cat:'SUBJ', hsk:1 }, { zh:'他', cat:'SUBJ', hsk:1 },
+  { zh:'科学家', cat:'SUBJ', hsk:3 }, { zh:'公司', cat:'SUBJ', hsk:2 }, { zh:'机器人', cat:'SUBJ', hsk:3 },
+  { zh:'航天员', cat:'SUBJ', hsk:4 }, { zh:'牧师', cat:'SUBJ', hsk:3 }, { zh:'消费者', cat:'SUBJ', hsk:4 },
+  { zh:'专家', cat:'SUBJ', hsk:3 }, { zh:'团队', cat:'SUBJ', hsk:3 }, { zh:'企业', cat:'SUBJ', hsk:4 },
+  // Time
+  { zh:'今天', cat:'TIME', hsk:1 }, { zh:'昨天', cat:'TIME', hsk:1 }, { zh:'明天', cat:'TIME', hsk:1 },
+  { zh:'每天', cat:'TIME', hsk:1 }, { zh:'现在', cat:'TIME', hsk:1 }, { zh:'今年', cat:'TIME', hsk:1 },
+  // Adverbs / Modals / Negation
+  { zh:'已经', cat:'ADV', hsk:2 }, { zh:'正在', cat:'ADV', hsk:2 }, { zh:'没有', cat:'ADV', hsk:1 },
+  { zh:'不', cat:'ADV', hsk:1 }, { zh:'可以', cat:'ADV', hsk:1 }, { zh:'应该', cat:'ADV', hsk:2 },
+  { zh:'非常', cat:'ADV', hsk:2 }, { zh:'很', cat:'ADV', hsk:1 }, { zh:'顺利', cat:'ADV', hsk:4 },
+  { zh:'安全地', cat:'ADV', hsk:3 }, { zh:'自动', cat:'ADV', hsk:3 }, { zh:'主动', cat:'ADV', hsk:4 },
+  // Grammar Cores (Prepositions / Particles / Connectors)
+  { zh:'把', cat:'BA', hsk:3 }, { zh:'被', cat:'BEI', hsk:3 }, { zh:'比', cat:'BI', hsk:2 },
+  { zh:'了', cat:'ASP', hsk:2 }, { zh:'过', cat:'ASP', hsk:3 }, { zh:'着', cat:'ASP', hsk:3 },
+  { zh:'在', cat:'LOC', hsk:1 }, { zh:'因为', cat:'CONJ', hsk:2 }, { zh:'所以', cat:'CONJ', hsk:2 },
+  { zh:'虽然', cat:'CONJ', hsk:3 }, { zh:'但是', cat:'CONJ', hsk:3 }, { zh:'吗', cat:'Q', hsk:1 },
+  // Verbs
+  { zh:'保护', cat:'VERB', hsk:3 }, { zh:'发射', cat:'VERB', hsk:4 }, { zh:'回收', cat:'VERB', hsk:4 },
+  { zh:'分析', cat:'VERB', hsk:4 }, { zh:'设计', cat:'VERB', hsk:4 }, { zh:'升级', cat:'VERB', hsk:4 },
+  { zh:'吸引', cat:'VERB', hsk:3 }, { zh:'尊重', cat:'VERB', hsk:4 }, { zh:'研究', cat:'VERB', hsk:3 },
+  { zh:'购买', cat:'VERB', hsk:3 }, { zh:'完成', cat:'VERB', hsk:3 }, { zh:'喝', cat:'VERB', hsk:1 },
+  { zh:'看', cat:'VERB', hsk:1 }, { zh:'学习', cat:'VERB', hsk:1 }, { zh:'支持', cat:'VERB', hsk:3 },
+  { zh:'培养', cat:'VERB', hsk:4 }, { zh:'提交', cat:'VERB', hsk:4 }, { zh:'节约', cat:'VERB', hsk:4 },
+  // Objects / Places
+  { zh:'火箭', cat:'OBJ', hsk:4 }, { zh:'数据', cat:'OBJ', hsk:4 }, { zh:'芯片', cat:'OBJ', hsk:4 },
+  { zh:'系统', cat:'OBJ', hsk:4 }, { zh:'咖啡', cat:'OBJ', hsk:1 }, { zh:'空间站', cat:'OBJ', hsk:4 },
+  { zh:'信仰', cat:'OBJ', hsk:4 }, { zh:'效率', cat:'OBJ', hsk:4 }, { zh:'能源', cat:'OBJ', hsk:4 },
+  { zh:'报告', cat:'OBJ', hsk:3 }, { zh:'订单', cat:'OBJ', hsk:4 }, { zh:'标准', cat:'OBJ', hsk:3 },
+  { zh:'中文', cat:'OBJ', hsk:1 }, { zh:'产品', cat:'OBJ', hsk:3 }, { zh:'市场', cat:'OBJ', hsk:3 },
+  // Adjectives
+  { zh:'安全', cat:'ADJ', hsk:3 }, { zh:'公平', cat:'ADJ', hsk:4 }, { zh:'透明', cat:'ADJ', hsk:4 },
+  { zh:'重要', cat:'ADJ', hsk:2 }, { zh:'好', cat:'ADJ', hsk:1 }, { zh:'快', cat:'ADJ', hsk:2 },
+  { zh:'方便', cat:'ADJ', hsk:2 }, { zh:'准确', cat:'ADJ', hsk:4 }
+];
+
+// Validate Free Grammar-Pattern Chinese sentence structure!
+function evaluateFreeSentence(cards) {
+  if (cards.length < 2) return { ok: false, reason: 'Need at least 2 cards to form a sentence.' };
+  const cats = cards.map(c => c.cat || 'OBJ');
+  const zhs = cards.map(c => c.zh);
+  const patternsHit = [];
+
+  // Pattern 1: 比 Comparison: [SUBJ/OBJ/TIME] + BI + [SUBJ/OBJ/TIME] + [ADV*] + ADJ
+  if (cats.includes('BI')) {
+    const biIdx = cats.indexOf('BI');
+    const hasLeft = biIdx >= 1 && ['SUBJ','OBJ','TIME'].includes(cats[biIdx - 1]);
+    const hasRight = biIdx + 1 < cats.length && ['SUBJ','OBJ','TIME'].includes(cats[biIdx + 1]);
+    const hasAdj = cats.slice(biIdx + 2).includes('ADJ');
+    if (hasLeft && hasRight && hasAdj) {
+      patternsHit.push('比-Comparison');
+      return { ok: true, patterns: patternsHit, exp: 'Valid 比-comparison: A + 比 + B + (Adverb) + Adjective.' };
+    }
+    return { ok: false, reason: '比-Comparison needs: A + 比 + B + (Adverb) + Adjective.' };
+  }
+
+  // Pattern 2: 把-Structure: [TIME?] [SUBJ] [ADV?] + BA + [OBJ] + [ADV?] + VERB + [ASP/ADJ?]
+  if (cats.includes('BA')) {
+    const baIdx = cats.indexOf('BA');
+    const vIdx = cats.indexOf('VERB', baIdx + 1);
+    const hasSubj = cats.slice(0, baIdx).some(c => c === 'SUBJ');
+    const hasObj = vIdx > baIdx + 1 && cats.slice(baIdx + 1, vIdx).some(c => c === 'OBJ' || c === 'SUBJ');
+    if (hasSubj && hasObj && vIdx !== -1) {
+      patternsHit.push('把-Structure');
+      if (cats.includes('ASP')) patternsHit.push('Aspect');
+      return { ok: true, patterns: patternsHit, exp: 'Valid 把-disposal sentence: Subject + 把 + Object + Verb (+ Aspect).' };
+    }
+    return { ok: false, reason: '把-Structure needs: Subject + 把 + Object + Verb (+ 了/过).' };
+  }
+
+  // Pattern 3: 被-Passive: [OBJ/SUBJ] [ADV?] + BEI + [SUBJ/OBJ] + [ADV?] + VERB + [ASP?]
+  if (cats.includes('BEI')) {
+    const beiIdx = cats.indexOf('BEI');
+    const vIdx = cats.indexOf('VERB', beiIdx + 1);
+    const hasPat = beiIdx >= 1 && ['OBJ','SUBJ'].includes(cats[beiIdx - 1]);
+    if (hasPat && vIdx !== -1) {
+      patternsHit.push('被-Passive');
+      if (cats.includes('ASP')) patternsHit.push('Aspect');
+      return { ok: true, patterns: patternsHit, exp: 'Valid 被-passive sentence: Receiver + 被 + (Doer) + Verb (+ 了).' };
+    }
+    return { ok: false, reason: '被-Passive needs: Receiver + 被 + (Doer) + Verb (+ 了).' };
+  }
+
+  // Pattern 4: Adjectival Predicate: [TIME?] [SUBJ/OBJ] + [ADV] + ADJ + [Q?]
+  const hasVerb = cats.includes('VERB');
+  if (!hasVerb && cats.includes('ADJ')) {
+    const adjIdx = cats.indexOf('ADJ');
+    const hasTopic = cats.slice(0, adjIdx).some(c => c === 'SUBJ' || c === 'OBJ' || c === 'TIME');
+    if (hasTopic && adjIdx >= 1) {
+      patternsHit.push('Adjective Predicate');
+      if (cats.includes('Q')) patternsHit.push('Question 吗');
+      return { ok: true, patterns: patternsHit, exp: 'Valid Adjectival Predicate: Topic + (Adverb) + Adjective.' };
+    }
+    return { ok: false, reason: 'Adjective sentence needs a Subject/Topic before the Adjective.' };
+  }
+
+  // Pattern 5: Standard SVO / Time-Place-Verb: [TIME?] [SUBJ] [TIME?] [ADV*] [LOC+OBJ?] VERB [ASP?] [OBJ?] [Q?]
+  if (hasVerb) {
+    const vIdx = cats.indexOf('VERB');
+    // Check that TIME does not appear AFTER VERB
+    const timeAfterVerb = cats.slice(vIdx + 1).includes('TIME');
+    if (timeAfterVerb) return { ok: false, reason: 'Word order error: Time words (今天/昨天/每天) must come BEFORE the verb!' };
+    // Check that ASP (了/过/着) does not appear BEFORE VERB
+    const aspBeforeVerb = cats.slice(0, vIdx).includes('ASP');
+    if (aspBeforeVerb) return { ok: false, reason: 'Word order error: Aspect particles (了/过/着) must come AFTER the verb!' };
+    // Check that Q (吗) is only at the end
+    if (cats.includes('Q') && cats[cats.length - 1] !== 'Q') {
+      return { ok: false, reason: 'Question particle 吗 must be placed at the very end!' };
+    }
+    const hasSubj = cats.slice(0, vIdx).some(c => c === 'SUBJ');
+    const hasObj = cats.slice(vIdx + 1).some(c => c === 'OBJ' || c === 'SUBJ');
+    if (hasSubj || hasObj) {
+      patternsHit.push('SVO');
+      if (cats.slice(0, vIdx).includes('TIME')) patternsHit.push('Time-Before-Verb');
+      if (cats.slice(vIdx + 1).includes('ASP')) patternsHit.push('Aspect');
+      if (cats.includes('Q')) patternsHit.push('Question 吗');
+      if (cats.includes('ADV')) patternsHit.push('Modified Action');
+      return { ok: true, patterns: patternsHit, exp: `Valid Mandarin sentence (${patternsHit.join(' + ')}): ${zhs.join('')}.` };
+    }
+    return { ok: false, reason: 'Include a Subject before the Verb or an Object after it.' };
+  }
+
+  return { ok: false, reason: 'Sentence needs a Verb or Adjective predicate in valid Mandarin word order.' };
+}
+
+// ---- Curated JLPT N5–N1 Japanese Sentence Bank ----
+// jlpt: 5 (Sector 1) -> 4 (Sector 2) -> 3 (Sector 3) -> 2 (Sector 4) -> 1 (Sector 5+)
+const JP_SENTENCE_BANK = [
+  // === JLPT N5 (Sector 1: は/を/に/で/へ/か/ます/ません) ===
+  { id:'j501', lvl:1, jlpt:'N5', src:'JLPT', pack:'core', pat:'SOV は…を', tokens:['私','は','毎日','コーヒー','を','飲みます'], en:'I drink coffee every day.', py:'Watashi wa mainichi kōhī o nomimasu.', exp:'Japanese uses SOV order: Topic (は) + Time + Object (を) + Verb at the end.' },
+  { id:'j502', lvl:1, jlpt:'N5', src:'JLPT', pack:'core', pat:'Copula です', tokens:['彼','は','日本語','の','先生','です'], en:'He is a Japanese teacher.', py:'Kare wa Nihongo no sensei desu.', exp:'Noun1 の Noun2 links nouns; です ends polite noun sentences.' },
+  { id:'j503', lvl:1, jlpt:'N5', src:'JLPT', pack:'core', pat:'Location で', tokens:['図書館','で','本','を','読みます'], en:'I read books at the library.', py:'Toshokan de hon o yomimasu.', exp:'Particle で marks the place where an action occurs.' },
+  { id:'j504', lvl:1, jlpt:'N5', src:'JLPT', pack:'core', pat:'Destination へ/に', tokens:['明日','東京','へ','行きます'], en:'I will go to Tokyo tomorrow.', py:'Ashita Tōkyō e ikimasu.', exp:'Particle へ (or に) marks the direction/destination of movement.' },
+  { id:'j505', lvl:1, jlpt:'N5', src:'JLPT', pack:'core', pat:'Question か', tokens:['日本料理','が','好き','です','か'], en:'Do you like Japanese food?', py:'Nihon-ryōri ga suki desu ka?', exp:'好き takes particle が, and か at the end turns a statement into a question.' },
+  { id:'j506', lvl:1, jlpt:'N5', src:'JLPT', pack:'core', pat:'Negative ません', tokens:['今日','は','学校','に','行きません'], en:'I am not going to school today.', py:'Kyō wa gakkō ni ikimasen.', exp:'〜ません is the polite negative verb ending.' },
+  { id:'j507', lvl:1, jlpt:'N5', src:'JLPT', pack:'core', pat:'Past ました', tokens:['昨日','新しい','パソコン','を','買いました'], en:'I bought a new computer yesterday.', py:'Kinō atarashii pasokon o kaimashita.', exp:'い-adjectives modify nouns directly; 〜ました marks polite past tense.' },
+  { id:'j508', lvl:1, jlpt:'N5', src:'JLPT', pack:'core', pat:'Existence あります', tokens:['机','の','上','に','本','が','あります'], en:'There is a book on the desk.', py:'Tsukue no ue ni hon ga arimasu.', exp:'Location + に + Object + が + あります expresses inanimate existence.' },
+  { id:'j509', lvl:1, jlpt:'N5', src:'JLPT', pack:'core', pat:'Companion と', tokens:['友達','と','映画','を','見ました'], en:'I watched a movie with a friend.', py:'Tomodachi to eiga o mimashita.', exp:'Particle と marks the person you do an action with.' },
+
+  // === JLPT N4 (Sector 2: たい, より, から/ので, ている, なければならない) ===
+  { id:'j401', lvl:2, jlpt:'N4', src:'JLPT', pack:'core', pat:'Desire たい', tokens:['私','は','宇宙','へ','行きたい','です'], en:'I want to go to outer space.', py:'Watashi wa uchū e ikitai desu.', exp:'Verb stem + たい expresses the speaker’s desire ("want to...").' },
+  { id:'j402', lvl:2, jlpt:'N4', src:'JLPT', pack:'core', pat:'Comparison より', tokens:['今日','は','昨日','より','寒い','です'], en:'Today is colder than yesterday.', py:'Kyō wa kinō yori samui desu.', exp:'A は B より Adjective means "A is more [adj] than B".' },
+  { id:'j403', lvl:2, jlpt:'N4', src:'JLPT', pack:'core', pat:'Reason から', tokens:['雨','が','降る','から','家','に','います'], en:'Because it rains, I stay at home.', py:'Ame ga furu kara, ie ni imasu.', exp:'Clause + から states a reason/cause before the result.' },
+  { id:'j404', lvl:2, jlpt:'N4', src:'JLPT', pack:'core', pat:'Progressive ている', tokens:['今','日本語','を','勉強して','います'], en:'I am studying Japanese right now.', py:'Ima Nihongo o benkyō shite imasu.', exp:'Verb て-form + います expresses an ongoing action.' },
+  { id:'j405', lvl:2, jlpt:'N4', src:'JLPT', pack:'core', pat:'Obligation', tokens:['明日','早く','起きなければ','なりません'], en:'I must wake up early tomorrow.', py:'Ashita hayaku okinakereba narimasen.', exp:'〜なければなりません means "must / have to".' },
+  { id:'j406', lvl:2, jlpt:'N4', src:'JLPT', pack:'core', pat:'Potential', tokens:['彼女','は','漢字','が','読めます'], en:'She can read kanji.', py:'Kanojo wa kanji ga yomemasu.', exp:'Potential verbs (読めます) usually mark their object with が.' },
+  { id:'j407', lvl:2, jlpt:'N4', src:'JLPT', pack:'aspect', pat:'Experience たことがある', tokens:['日本','に','行った','こと','が','あります'], en:'I have been to Japan before.', py:'Nihon ni itta koto ga arimasu.', exp:'Verb た-form + ことがあります expresses past life experience.' },
+  { id:'j408', lvl:2, jlpt:'N4', src:'JLPT', pack:'conj', pat:'Reason ので', tokens:['時間','が','ない','ので','急ぎます'], en:'Since there is no time, I will hurry.', py:'Jikan ga nai node, isogimasu.', exp:'ので gives a softer, objective reason ("since / because").' },
+
+  // === JLPT N3 (Sector 3: ために, ように, のに, おかげで, 受身 Passive, ば/たら) ===
+  { id:'j301', lvl:3, jlpt:'N3', src:'JLPT', pack:'core', pat:'Purpose ために', tokens:['健康','の','ために','毎日','走ります'], en:'I run every day for my health.', py:'Kenkō no tame ni mainichi hashirimasu.', exp:'Noun + の + ために expresses clear purpose ("for the sake of").' },
+  { id:'j302', lvl:3, jlpt:'N3', src:'JLPT', pack:'core', pat:'Contrast のに', tokens:['忙しい','のに','彼','は','手伝って','くれた'], en:'Even though he was busy, he helped me.', py:'Isogashii noni, kare wa tetsudatte kureta.', exp:'のに expresses unexpected contrast ("even though / despite").' },
+  { id:'j303', lvl:3, jlpt:'N3', src:'JLPT', pack:'core', pat:'Thanks to おかげで', tokens:['先生','の','おかげで','試験','に','合格した'], en:'Thanks to the teacher, I passed the exam.', py:'Sensei no okage de shiken ni gōkaku shita.', exp:'Noun + の + おかげで credits a positive cause ("thanks to").' },
+  { id:'j304', lvl:3, jlpt:'N3', src:'JLPT', pack:'core', pat:'Conditional たら', tokens:['時間','が','あったら','連絡して','ください'], en:'If you have time, please contact me.', py:'Jikan ga attara, renraku shite kudasai.', exp:'Verb た-form + ら forms a versatile "if / when" conditional.' },
+  { id:'j305', lvl:3, jlpt:'N3', src:'JLPT', pack:'babei', pat:'Passive 受身', tokens:['彼','は','上司','に','褒められました'], en:'He was praised by his boss.', py:'Kare wa jōshi ni homeraremashita.', exp:'In Japanese passive, the agent (doer) is marked with に.' },
+  { id:'j306', lvl:3, jlpt:'N3', src:'JLPT', pack:'core', pat:'Goal ように', tokens:['忘れない','ように','メモ','を','書きます'], en:'I write a memo so that I do not forget.', py:'Wasurenai yō ni memo o kakimasu.', exp:'Negative/potential verb + ように expresses "so that...".' },
+  { id:'j307', lvl:3, jlpt:'N3', src:'JLPT', pack:'conj', pat:'Simultaneous ながら', tokens:['音楽','を','聴き','ながら','勉強します'], en:'I study while listening to music.', py:'Ongaku o kiki nagara benkyō shimasu.', exp:'Verb stem + ながら + V2 indicates two simultaneous actions.' },
+  { id:'j308', lvl:3, jlpt:'N3', src:'JLPT', pack:'core', pat:'Conditional ば', tokens:['練習','すれ','ば','上手','に','なります'], en:'If you practice, you will become skilled.', py:'Renshū sureba jōzu ni narimasu.', exp:'〜ば conditional expresses a general rule or cause-effect.' },
+
+  // === JLPT N2 (Sector 4: につれて, ばかりでなく, に対して, にもかかわらず, わけにはいかない) ===
+  { id:'j201', lvl:4, jlpt:'N2', src:'JLPT', pack:'core', pat:'Change につれて', tokens:['技術','が','発展する','につれて','生活','が','便利になる'], en:'As technology develops, life becomes more convenient.', py:'Gijutsu ga hatten suru ni tsurete, seikatsu ga benri ni naru.', exp:'Verb + につれて ("as X progresses, Y changes proportionally").' },
+  { id:'j202', lvl:4, jlpt:'N2', src:'JLPT', pack:'core', pat:'Not only ばかりでなく', tokens:['彼','は','英語','ばかりでなく','中国語','も','話せる'], en:'He can speak not only English, but also Chinese.', py:'Kare wa Eigo bakari de naku Chūgokugo mo hanaseru.', exp:'A ばかりでなく B も means "not only A, but also B".' },
+  { id:'j203', lvl:4, jlpt:'N2', src:'JLPT', pack:'core', pat:'Toward に対して', tokens:['この','計画','に対して','反対','が','多い'], en:'There is much opposition toward this plan.', py:'Kono keikaku ni taishite hantai ga ōi.', exp:'Noun + に対して directs an attitude or action toward a target.' },
+  { id:'j204', lvl:4, jlpt:'N2', src:'JLPT', pack:'core', pat:'Despite にもかかわらず', tokens:['大雨','にもかかわらず','試合','は','続けられた'], en:'Despite the heavy rain, the match was continued.', py:'Ōame ni mo kakawarazu, shiai wa tsuzukerareta.', exp:'にもかかわらず is formal "in spite of / despite".' },
+  { id:'j205', lvl:4, jlpt:'N2', src:'JLPT', pack:'formal', pat:'Cannot わけにはいかない', tokens:['約束','した','から','諦める','わけにはいかない'], en:'Because I promised, I cannot give up.', py:'Yakusoku shita kara akirameru wake ni wa ikanai.', exp:'Verb + わけにはいかない expresses social/moral inability ("cannot afford to").' },
+  { id:'j206', lvl:4, jlpt:'N2', src:'JLPT', pack:'core', pat:'Regarding に関して', tokens:['安全','に関して','新しい','基準','を','作った'], en:'We created new standards regarding safety.', py:'Anzen ni kanshite atarashii kijun o tsukutta.', exp:'Noun + に関して ("concerning / regarding") is formal written Japanese.' },
+  { id:'j207', lvl:4, jlpt:'N2', src:'JLPT', pack:'conj', pat:'Because of せいで', tokens:['渋滞','の','せいで','会議','に','遅れた'], en:'Because of the traffic jam, I was late to the meeting.', py:'Jūtai no sei de kaigi ni okureta.', exp:'のせいで attributes a negative outcome ("because of / fault of").' },
+
+  // === JLPT N1 (Sector 5+: ざるを得ない, を問わず, ならではの, あっての, に至って) ===
+  { id:'j101', lvl:5, jlpt:'N1', src:'JLPT', pack:'core', pat:'Compelled ざるを得ない', tokens:['予算','不足','で','計画','を','延期','せざるを得ない'], en:'Due to budget shortage, we have no choice but to postpone the plan.', py:'Yosan busoku de keikaku o enki sezaru o enai.', exp:'N1 〜ざるを得ない means "cannot help but / have no choice but to".' },
+  { id:'j102', lvl:5, jlpt:'N1', src:'JLPT', pack:'core', pat:'Regardless を問わず', tokens:['年齢','を問わず','誰でも','参加','できます'], en:'Regardless of age, anyone can participate.', py:'Nenrei o towazu dare demo sanka dekimasu.', exp:'Noun + を問わず means "regardless of / irrespective of".' },
+  { id:'j103', lvl:5, jlpt:'N1', src:'JLPT', pack:'formal', pat:'Unique ならではの', tokens:['これ','は','職人','ならではの','技術','です'], en:'This is a technique unique to a master craftsman.', py:'Kore wa shokunin nara de wa no gijutsu desu.', exp:'Noun + ならではの highlights a quality uniquely possible for that subject.' },
+  { id:'j104', lvl:5, jlpt:'N1', src:'JLPT', pack:'core', pat:'Thanks to あっての', tokens:['家族','の','支え','あっての','成功','です'], en:'Success is only possible thanks to family support.', py:'Kazoku no sasae atte no seikō desu.', exp:'A あっての B means "B exists only because of A".' },
+  { id:'j105', lvl:5, jlpt:'N1', src:'JLPT', pack:'formal', pat:'Even さえ', tokens:['専門家','で','さえ','解決','できなかった'], en:'Even experts could not solve it.', py:'Senmonka de sae kaiketsu dekinakatta.', exp:'でさえ emphasizes an extreme example ("even...").' },
+  { id:'j106', lvl:5, jlpt:'N1', src:'JLPT', pack:'core', pat:'Limit に至って', tokens:['ここ','に至って','ようやく','原因','が','わかった'], en:'Only upon reaching this point did the cause finally become clear.', py:'Koko ni itatte yōyaku gen’in ga wakatta.', exp:'に至って ("upon reaching this stage") marks a late realization.' }
+];
+
+// ---- Japanese Free Grammar-Pattern Word Pool & SOV Validator ----
+const JP_FREE_POOL = [
+  { zh:'私', cat:'SUBJ', lvl:1 }, { zh:'彼', cat:'SUBJ', lvl:1 }, { zh:'彼女', cat:'SUBJ', lvl:1 },
+  { zh:'チーム', cat:'SUBJ', lvl:2 }, { zh:'専門家', cat:'SUBJ', lvl:3 }, { zh:'友達', cat:'SUBJ', lvl:1 },
+  { zh:'今日', cat:'TIME', lvl:1 }, { zh:'昨日', cat:'TIME', lvl:1 }, { zh:'明日', cat:'TIME', lvl:1 }, { zh:'毎日', cat:'TIME', lvl:1 },
+  { zh:'は', cat:'WA', lvl:1 }, { zh:'が', cat:'GA', lvl:1 }, { zh:'を', cat:'WO', lvl:1 },
+  { zh:'に', cat:'NI', lvl:1 }, { zh:'で', cat:'DE', lvl:1 }, { zh:'より', cat:'YORI', lvl:2 }, { zh:'か', cat:'Q', lvl:1 },
+  { zh:'とても', cat:'ADV', lvl:1 }, { zh:'よく', cat:'ADV', lvl:1 }, { zh:'必ず', cat:'ADV', lvl:3 }, { zh:'安全に', cat:'ADV', lvl:3 },
+  { zh:'コーヒー', cat:'OBJ', lvl:1 }, { zh:'本', cat:'OBJ', lvl:1 }, { zh:'日本語', cat:'OBJ', lvl:1 },
+  { zh:'東京', cat:'OBJ', lvl:1 }, { zh:'データ', cat:'OBJ', lvl:2 }, { zh:'計画', cat:'OBJ', lvl:3 },
+  { zh:'飲みます', cat:'VERB', lvl:1 }, { zh:'読みます', cat:'VERB', lvl:1 }, { zh:'行きます', cat:'VERB', lvl:1 },
+  { zh:'勉強します', cat:'VERB', lvl:1 }, { zh:'守ります', cat:'VERB', lvl:3 }, { zh:'分析します', cat:'VERB', lvl:3 },
+  { zh:'新しい', cat:'ADJ', lvl:1 }, { zh:'重要だ', cat:'ADJ', lvl:2 }, { zh:'安全だ', cat:'ADJ', lvl:2 }, { zh:'便利です', cat:'ADJ', lvl:1 }
+];
+
+function evaluateFreeSentenceJP(cards) {
+  if (cards.length < 2) return { ok: false, reason: 'Need at least 2 cards to build a Japanese sentence.' };
+  const cats = cards.map(c => c.cat || 'OBJ');
+  const text = cards.map(c => c.zh).join('');
+  const patternsHit = [];
+  const lastCat = cats[cats.length - 1];
+  const endIdx = lastCat === 'Q' ? cats.length - 2 : cats.length - 1;
+  if (endIdx < 1) return { ok: false, reason: 'Place a Verb or Adjective before か.' };
+  const predCat = cats[endIdx];
+
+  if (predCat !== 'VERB' && predCat !== 'ADJ') {
+    return { ok: false, reason: 'Japanese is SOV: the Verb or Adjective must come at the end (before か)!' };
+  }
+  if (cats.includes('YORI') && predCat === 'ADJ') {
+    const yi = cats.indexOf('YORI');
+    if (yi >= 1 && yi < endIdx) {
+      patternsHit.push('Comparison より');
+      return { ok: true, patterns: patternsHit, exp: `Valid Japanese comparison (A は B より Adj): ${text}` };
+    }
+    return { ok: false, reason: 'Comparison needs: A + は + B + より + Adjective.' };
+  }
+  const hasParticle = cats.slice(0, endIdx).some(c => ['WA','GA','WO','NI','DE'].includes(c));
+  const hasNoun = cats.slice(0, endIdx).some(c => ['SUBJ','OBJ','TIME'].includes(c));
+  if (!hasNoun) return { ok: false, reason: 'Include a Subject, Topic, or Object before the predicate.' };
+  if (hasParticle) {
+    patternsHit.push(predCat === 'VERB' ? 'SOV は…を' : 'Adjective Predicate');
+    if (cats.includes('WO')) patternsHit.push('Object を');
+    if (cats.includes('DE') || cats.includes('NI')) patternsHit.push('Location/Target');
+    if (lastCat === 'Q') patternsHit.push('Question か');
+    return { ok: true, patterns: patternsHit, exp: `Valid Japanese SOV sentence (${patternsHit.join(' + ')}): ${text}` };
+  }
+  return { ok: false, reason: 'Connect your nouns and verb using a Japanese particle (は, が, を, に, or で).' };
+}
+
+// ---- Enemies & Sector Themes ----
+const SECTORS = [
+  { num: 1, name: 'Side 7 Colony', hsk: 1, boss: { name: "Char's Zaku II Ace", hp: 55, dmg: 8, weak: 'SVO', colors:['#e11d48','#9f1239','#fbbf24'] } },
+  { num: 2, name: 'Asteroid Belt Luna II', hsk: 2, boss: { name: 'Ramba Ral Gouf', hp: 72, dmg: 10, weak: '比-Comparison', colors:['#2563eb','#1e3a8a','#fb923c'] } },
+  { num: 3, name: 'Solomon Fortress', hsk: 3, boss: { name: 'Big Zam Core', hp: 92, dmg: 12, weak: '把-Structure', colors:['#15803d','#14532d','#f43f5e'] } },
+  { num: 4, name: 'Axis Orbital Ring', hsk: 4, boss: { name: 'Qubeley Mk-II', hp: 112, dmg: 14, weak: '不仅…而且…', colors:['#e2e8f0','#9333ea','#f43f5e'] } },
+  { num: 5, name: 'A Baoa Qu Citadel', hsk: 5, boss: { name: 'MSN-04 Sazabi', hp: 135, dmg: 16, weak: '随着', colors:['#dc2626','#7f1d1d','#fbbf24'] } },
+  { num: 6, name: 'Laplace Box Frontier', hsk: 6, boss: { name: 'Neo Zeong', hp: 165, dmg: 18, weak: '从而', colors:['#991b1b','#450a0a','#fde047'] } }
+];
+const MOBS = [
+  { name: 'Zaku II Patrol', colors:['#4d7c0f','#365314','#f43f5e'], style:'zaku' },
+  { name: 'MS-07 Gouf', colors:['#2563eb','#1d4ed8','#fbbf24'], style:'zaku' },
+  { name: 'MS-09 Dom', colors:['#6d28d9','#1e1b4b','#f43f5e'], style:'zaku' },
+  { name: 'MS-14 Gelgoog', colors:['#059669','#065f46','#fbbf24'], style:'zaku' },
+  { name: 'OZ-06MS Leo', colors:['#65a30d','#3f6212','#38bdf8'], style:'zaku' },
+  { name: 'GN-X Interceptor', colors:['#475569','#1e293b','#f43f5e'], style:'boss' }
+];
+
+// ---- Random Space Anomaly Events ----
+const EVENTS = [
+  {
+    ico: '🛰️', title: 'Derelict Colony Archive',
+    desc: 'You dock with an abandoned research station storing ancient Chinese grammar cores and intact Jade crystals.',
+    choices: [
+      { label: 'Extract Core Data (-8 HP, +1 Upgraded Grammar Card, +15 Jade)', fn: () => {
+        run.hp = Math.max(1, run.hp - 8);
+        addJade(15);
+        const c = makeDeckCard(pickRandom(['把','被','虽然','不仅','随着','从而']), true);
+        run.deck.push(c);
+        return `Took 8 hull damage from debris, but recovered upgraded [${c.zh}★] and +15 Jade!`;
+      }},
+      { label: 'Salvage Safe Containers (+30 Gold)', fn: () => {
+        run.gold += 30;
+        return 'Safely salvaged 30 Gold from the outer bay.';
+      }}
+    ]
+  },
+  {
+    ico: '🔧', title: 'Anaheim Electronics Field Engineer',
+    desc: 'A wandering mechanic offers to tune your Mobile Suit deck or install a prototype Relic.',
+    choices: [
+      { label: 'Tune 2 Random Cards (Upgrade +1, costs 25 Gold)', check: () => run.gold >= 25, fn: () => {
+        run.gold -= 25;
+        let cnt = 0;
+        run.deck.filter(c => !c.upgraded).sort(() => Math.random()-0.5).slice(0,2).forEach(c => { upgradeCardObj(c); cnt++; });
+        return `Upgraded ${cnt} card(s) in your deck to ★ Mk-II!`;
+      }},
+      { label: 'Emergency Hull Patch (+22 HP, Free)', fn: () => {
+        run.hp = Math.min(run.maxHp, run.hp + 22);
+        return 'Hull integrity restored by +22 HP.';
+      }}
+    ]
+  },
+  {
+    ico: '✨', title: 'Newtype Resonance Chamber',
+    desc: 'A glowing Psycommu monolith hums with pure linguistic clarity. Its energy can sharpen your mind or expand your frame.',
+    choices: [
+      { label: 'Absorb Resonance (+8 Max HP & Heal 8 HP)', fn: () => {
+        run.maxHp += 8; run.hp = Math.min(run.maxHp, run.hp + 8);
+        return 'Frame reinforced: +8 Max HP!';
+      }},
+      { label: 'Claim Prototype Relic (Lose 20 Gold, Gain Random Relic)', check: () => run.gold >= 20, fn: () => {
+        run.gold -= 20;
+        const r = grantRandomRelic();
+        if (r) return `Installed ${r.name}: ${r.desc}`; addJade(30); return 'You already own all Relics! Refunded +30 Jade.';
+      }},
+      { label: 'Meditate (+20 Jade Essence)', fn: () => {
+        addJade(20);
+        return 'Gained +20 permanent Jade Essence.';
+      }}
+    ]
+  },
+  {
+    ico: '☄️', title: 'Minovsky Solar Flare',
+    desc: 'A sudden solar storm scrambles your navigation array. You must divert power or brave the radiation.',
+    choices: [
+      { label: 'Power Through Shields (-10 HP, +40 Gold, +10 Jade)', fn: () => {
+        run.hp = Math.max(1, run.hp - 10); run.gold += 40; addJade(10);
+        return 'Endured 10 hull damage, harvesting +40 Gold and +10 Jade from charged debris!';
+      }},
+      { label: 'Burn Thruster Fuel (-20 Gold, Safe Passage)', check: () => run.gold >= 20, fn: () => {
+        run.gold -= 20;
+        return 'Spent 20 Gold on emergency propellant to bypass the flare unscathed.';
+      }},
+      { label: 'Wait Out Storm (No cost, No gain)', fn: () => 'Waited safely in an asteroid shadow until the flare passed.' }
+    ]
+  },
+  {
+    ico: '📦', title: 'Black Market Scrapper',
+    desc: 'A Zeon smuggler offers to strip dead weight from your deck or trade mysterious cargo.',
+    choices: [
+      { label: 'Scrap 1 Random Basic Card & Gain +20 Gold', fn: () => {
+        if (run.deck.length > 6) {
+          const idx = run.deck.findIndex(c => !c.upgraded);
+          const rem = run.deck.splice(idx >= 0 ? idx : 0, 1)[0];
+          run.gold += 20;
+          return `Scrapped [${rem.zh}] to streamline your deck and earned +20 Gold.`;
+        }
+        run.gold += 15;
+        return 'Deck is already lean; took +15 Gold instead.';
+      }},
+      { label: 'Buy Mystery Crate (30 Gold → Relic or +35 Jade)', check: () => run.gold >= 30, fn: () => {
+        run.gold -= 30;
+        if (Math.random() < 0.65) {
+          const r = grantRandomRelic();
+          if (r) return `Jackpot! Found ${r.name} (${r.desc})`;
+        }
+        addJade(35);
+        return 'Crate contained a rare cache of +35 Jade Essence!';
+      }}
+    ]
+  }
+];
+
+// ---- Default Persistent Meta State ----
+function defaultMeta() {
+  return {
+    jade: 25,
+    selectedMS: 'rx78',
+    unlockedMS: ['rx78'],
+    upgrades: { hp: 0, hand: 0, en: 0, gold: 0, hint: 0, jade: 0 },
+    unlockedPacks: ['core'],
+    settings: { lang: 'zh', mode: 'hybrid', startHsk: 1, keepPriority: true, sfx: true, tts: true },
+    srs: {}, // sentenceId -> { right, wrong, last }
+    customKeep: [], // { zh, py, en, example }
+    stats: { runs: 0, wins: 0, sentencesBuilt: 0, bestSector: 1 }
+  };
+}
+
+let meta = defaultMeta();
+let run = null;
+let battle = null;
+let currentHangarTab = 'ms';
+
+// ---- Save / Load ----
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      meta = Object.assign(defaultMeta(), parsed.meta || {});
+      meta.upgrades = Object.assign(defaultMeta().upgrades, meta.upgrades || {});
+      meta.settings = Object.assign(defaultMeta().settings, meta.settings || {});
+      meta.stats = Object.assign(defaultMeta().stats, meta.stats || {});
+      run = parsed.run || null;
+    }
+  } catch (e) {}
+}
+function persistSave() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ meta, run }));
+  } catch (e) {}
+}
+
+// ---- Utilities ----
+function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2300);
+}
+function addJade(amount) {
+  const mult = 1 + (meta.upgrades.jade * 0.2);
+  const gain = Math.round(amount * mult);
+  meta.jade += gain;
+  if (run) run.jadeEarned += gain;
+  persistSave();
+  return gain;
+}
+function getMS(id) { return MOBILE_SUITS.find(m => m.id === id) || MOBILE_SUITS[0]; }
+
+function makeDeckCard(zh, upgraded = false) {
+  const base = classifyToken(zh);
+  const freeRef = FREE_CARDS_POOL.find(x => x.zh === zh) || JP_FREE_POOL.find(x => x.zh === zh);
+  const card = {
+    uid: 'c_' + Math.random().toString(36).slice(2, 9),
+    zh,
+    role: base.role,
+    icon: base.icon,
+    label: base.label,
+    atk: base.atk,
+    shd: base.shd,
+    mult: base.mult,
+    cat: freeRef ? freeRef.cat : (base.role === 'atk' ? 'VERB' : base.role === 'skl' ? 'ADV' : 'OBJ'),
+    upgraded: false
+  };
+  if (upgraded) upgradeCardObj(card);
+  return card;
+}
+function upgradeCardObj(c) {
+  if (c.upgraded) return;
+  c.upgraded = true;
+  if (c.role === 'atk') c.atk += 4;
+  else if (c.role === 'def') { c.shd += 3; c.atk += 2; }
+  else if (c.role === 'skl') { c.atk += 3; c.shd += 3; c.mult = +(c.mult + 0.15).toFixed(2); }
+  else if (c.role === 'grm') c.mult = +(c.mult + 0.35).toFixed(2);
+}
+
+function grantRandomRelic() {
+  const avail = RELICS.filter(r => !run.relics.includes(r.id));
+  if (!avail.length) return null;
+  const r = pickRandom(avail);
+  run.relics.push(r.id);
+  if (r.id === 'reactor') run.maxEn += 1;
+  persistSave();
+  return r;
+}
+
+// ---- Navigation ----
+function updateChrome() {
+  const isJa = getActiveLang() === 'ja';
+  const hdrLang = document.getElementById('hdr-lang-pill');
+  const hdrJade = document.getElementById('hdr-jade-pill');
+  const hdrAudio = document.getElementById('btn-hdr-audio');
+  const ftrMs = document.getElementById('ftr-ms');
+  const ftrMode = document.getElementById('ftr-mode');
+  if (hdrLang) hdrLang.textContent = isJa ? '🇯🇵 JLPT' : '🇨🇳 HSK';
+  if (hdrJade) hdrJade.textContent = `💎 ${meta.jade}`;
+  if (hdrAudio) hdrAudio.textContent = (meta.settings.tts || meta.settings.sfx) ? '🔊' : '🔇';
+  const ms = getMS(run ? run.msId : meta.selectedMS);
+  if (ftrMs) ftrMs.textContent = `🤖 ${ms.name}`;
+  const modeNames = { hybrid:'Hybrid', translation:'Translation', pattern:'Free Grammar' };
+  if (ftrMode) ftrMode.textContent = `${modeNames[meta.settings.mode] || 'Hybrid'} · ${isJa ? 'JLPT N5–N1' : 'HSK 1–6'}`;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const inRun = ['screen-map','screen-battle','screen-reward','screen-shop','screen-event'].includes(id);
+  document.getElementById('run-hud').style.display = inRun ? 'flex' : 'none';
+  document.getElementById('app-header').style.display = inRun ? 'none' : 'flex';
+  if (inRun) updateRunHUD();
+  updateChrome();
+}
+
+function updateRunHUD() {
+  if (!run) return;
+  const sec = SECTORS[(run.sector - 1) % SECTORS.length];
+  const jlptLvl = Math.max(1, 6 - Math.min(5, run.sector));
+  document.getElementById('hud-sector').textContent = run.lang === 'ja' ? `S${run.sector} · JLPT N${jlptLvl}` : `S${run.sector} · HSK ${sec.hsk}`;
+  document.getElementById('hud-hp').textContent = `❤️ ${run.hp}/${run.maxHp}`;
+  document.getElementById('hud-gold').textContent = `🪙 ${run.gold}`;
+  document.getElementById('hud-jade').textContent = `💎 ${meta.jade}`;
+  document.getElementById('hud-deck-cnt').textContent = run.deck.length;
+  updateChrome();
+}
+
+// ---- Title Screen Rendering ----
+function renderTitle() {
+  const ms = getMS(meta.selectedMS);
+  document.getElementById('title-jade').textContent = `💎 ${meta.jade} Jade`;
+  document.getElementById('title-ms-svg').innerHTML = msSVG(ms.colors[0], ms.colors[1], ms.colors[2], ms.style);
+  document.getElementById('title-ms-name').textContent = `${ms.name}`;
+  const effHp = ms.hp + meta.upgrades.hp * 6;
+  const effEn = ms.en + meta.upgrades.en;
+  document.getElementById('title-ms-stats').textContent = `Pilot: ${ms.pilot} · HP ${effHp} · EN ${effEn}`;
+  document.getElementById('title-ms-passive').textContent = `Passive: ${ms.passive}`;
+  document.getElementById('keep-count-lbl').textContent = SENTENCE_BANK.filter(s => s.src === 'Keep').length + meta.customKeep.length;
+  document.getElementById('btn-continue-run').style.display = run ? 'block' : 'none';
+
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === meta.settings.mode);
+  });
+  const modeTags = {
+    hybrid: 'Standard = Translation · Elite/Boss = Grammar',
+    translation: 'All battles: English → Chinese Assembly',
+    pattern: 'All battles: Free Grammar-Pattern Deckbuilder'
+  };
+  document.getElementById('mode-desc-tag').textContent = modeTags[meta.settings.mode];
+  const isJa = meta.settings.lang === 'ja';
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === meta.settings.lang));
+  document.getElementById('lang-desc-tag').textContent = isJa ? 'JLPT N5–N1 Japanese Grammar' : 'HSK 1–6 + Google Keep';
+  document.getElementById('lbl-start-sector').textContent = isJa ? 'Starting Sector (JLPT):' : 'Starting Sector (HSK):';
+  document.getElementById('keep-boost-row').style.display = isJa ? 'none' : 'flex';
+  const sel = document.getElementById('sel-start-hsk');
+  const opts = isJa ? [
+    [1,'Sector 1 — JLPT N5 (Basics)'],
+    [2,'Sector 2 — JLPT N4 (より / たい / ている)'],
+    [3,'Sector 3 — JLPT N3 (ために / のに / 受身)'],
+    [4,'Sector 4 — JLPT N2 (につれて / に対して)'],
+    [5,'Sector 5 — JLPT N1 (ざるを得ない / を問わず)']
+  ] : [
+    [1,'Sector 1 — HSK 1 (Basics)'],
+    [2,'Sector 2 — HSK 2 (Comparisons & 了)'],
+    [3,'Sector 3 — HSK 3 (把 / 被 / 过)'],
+    [4,'Sector 4 — HSK 4 (Connectors)'],
+    [5,'Sector 5 — HSK 5 (Formal + Keep)'],
+    [6,'Sector 6 — HSK 6 (Mastery + Keep)']
+  ];
+  sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  if (isJa && meta.settings.startHsk > 5) meta.settings.startHsk = 5;
+  sel.value = String(meta.settings.startHsk);
+  document.getElementById('btn-toggle-keep').textContent = `Keep Priority: ${meta.settings.keepPriority ? 'ON' : 'OFF'}`;
+  updateChrome();
+}
+
+// ---- Start New Run & Pirates Outlaws Map Generator ----
+function startNewRun() {
+  const ms = getMS(meta.selectedMS);
+  const maxHp = ms.hp + meta.upgrades.hp * 6;
+  const maxEn = ms.en + meta.upgrades.en;
+  const startGold = 45 + meta.upgrades.gold * 25;
+
+  const lang = meta.settings.lang || 'zh';
+  const starterWords = lang === 'ja'
+    ? ['私','彼','今日','昨日','毎日','は','が','を','に','で','より','か','とても','コーヒー','本','日本語','飲みます','読みます','勉強します','新しい']
+    : ['我','我们','科学家','今天','昨天','已经','没有','很','保护','发射','分析','喝','把','了','比','火箭','数据','咖啡'];
+  const deck = starterWords.map(w => makeDeckCard(w, false));
+
+  run = {
+    lang,
+    msId: ms.id,
+    sector: lang === 'ja' ? Math.min(5, meta.settings.startHsk) : meta.settings.startHsk,
+    hp: maxHp,
+    maxHp,
+    maxEn,
+    gold: startGold,
+    jadeEarned: 0,
+    relics: [],
+    deck,
+    clearedNodes: 0,
+    sentencesRight: 0,
+    map: null,
+    currentNodeId: null
+  };
+  if (ms.startRelic) grantRandomRelic();
+  meta.stats.runs += 1;
+  generateSectorMap();
+  persistSave();
+  renderMap();
+  showScreen('screen-map');
+}
+
+function generateSectorMap() {
+  // 6 rows (0 = start row with 3 battles, rows 1..4 = branching battles/events/shops/elites, row 5 = Boss)
+  const rows = [];
+  const typesPool = ['battle','battle','event','shop','elite'];
+  for (let r = 0; r < 6; r++) {
+    const row = [];
+    if (r === 5) {
+      row.push({ id: `n_5_0`, r: 5, c: 0, type: 'boss', next: [], visited: false });
+    } else {
+      const count = r === 0 ? 3 : (r === 4 ? 2 : 3);
+      for (let c = 0; c < count; c++) {
+        let type = 'battle';
+        if (r === 0) type = 'battle';
+        else if (r === 2 && c === 1) type = 'shop';
+        else if (r === 3 && c === 0) type = 'elite';
+        else if (r === 4 && c === 1) type = 'shop';
+        else type = pickRandom(typesPool);
+        row.push({ id: `n_${r}_${c}`, r, c, type, next: [], visited: false });
+      }
+    }
+    rows.push(row);
+  }
+  // Connect each node to 1–2 nodes in the next row
+  for (let r = 0; r < 5; r++) {
+    const cur = rows[r];
+    const nxt = rows[r + 1];
+    cur.forEach((node, idx) => {
+      if (nxt.length === 1) {
+        node.next.push(nxt[0].id);
+      } else {
+        const mapped = Math.min(nxt.length - 1, Math.round((idx / Math.max(1, cur.length - 1)) * (nxt.length - 1)));
+        node.next.push(nxt[mapped].id);
+        const alt = mapped + (Math.random() < 0.5 ? 1 : -1);
+        if (alt >= 0 && alt < nxt.length && !node.next.includes(nxt[alt].id)) {
+          node.next.push(nxt[alt].id);
+        }
+      }
+    });
+    // Ensure every node in nxt has at least 1 incoming edge
+    nxt.forEach((tn, ti) => {
+      const hasIn = cur.some(n => n.next.includes(tn.id));
+      if (!hasIn) {
+        const src = cur[Math.min(cur.length - 1, ti)];
+        src.next.push(tn.id);
+      }
+    });
+  }
+  run.map = rows;
+  run.currentNodeId = null;
+}
+
+function getAvailableNodeIds() {
+  if (!run.currentNodeId) return run.map[0].map(n => n.id);
+  for (const row of run.map) {
+    const found = row.find(n => n.id === run.currentNodeId);
+    if (found) return found.next;
+  }
+  return [];
+}
+
+function renderRelicsStrip(containerId) {
+  const el = document.getElementById(containerId);
+  if (!run || !run.relics.length) { el.innerHTML = ''; return; }
+  el.innerHTML = run.relics.map(rid => {
+    const r = RELICS.find(x => x.id === rid);
+    return r ? `<span class="relic-tag" title="${r.desc}" onclick="showToast('${r.name}: ${r.desc}')">${r.name}</span>` : '';
+  }).join('');
+}
+
+function renderMap() {
+  const sec = SECTORS[(run.sector - 1) % SECTORS.length];
+  document.getElementById('map-sector-title').textContent = `Sector ${run.sector}: ${sec.name}`;
+  const jlptTag = 'JLPT N' + Math.max(1, 6 - Math.min(5, run.sector));
+  document.getElementById('map-sector-sub').textContent = run.lang === 'ja'
+    ? `Target: ${jlptTag} Japanese · Select a glowing node`
+    : `Target: HSK ${sec.hsk} + Keep · Select a glowing node`;
+  const mLabels = { hybrid:'Hybrid', translation:'Translation', pattern:'Free Grammar' };
+  document.getElementById('map-mode-badge').textContent = mLabels[meta.settings.mode];
+  renderRelicsStrip('map-relics');
+  updateRunHUD();
+
+  const avail = new Set(getAvailableNodeIds());
+  const rowsEl = document.getElementById('map-rows');
+  const iconMap = { battle: ['⚔️','Battle'], elite: ['💀','Elite'], shop: ['🛒','Dock'], event: ['❓','Event'], boss: ['👑','BOSS'] };
+
+  rowsEl.innerHTML = run.map.map(row => `
+    <div class="map-row">
+      ${row.map(n => {
+        const cls = [
+          'map-node',
+          n.type === 'boss' ? 'boss' : '',
+          n.visited ? 'visited' : '',
+          n.id === run.currentNodeId ? 'current' : '',
+          avail.has(n.id) ? 'available' : ''
+        ].join(' ');
+        const [ico, lbl] = iconMap[n.type];
+        return `<button class="${cls}" data-nid="${n.id}" ${avail.has(n.id) ? '' : 'disabled'} type="button">
+          <span class="ico">${ico}</span>
+          <span class="lbl">${lbl}</span>
+        </button>`;
+      }).join('')}
+    </div>
+  `).join('');
+
+  rowsEl.querySelectorAll('.map-node.available').forEach(btn => {
+    btn.addEventListener('click', () => enterMapNode(btn.dataset.nid));
+  });
+
+  // Draw SVG warp lanes after DOM layout
+  requestAnimationFrame(drawMapLines);
+}
+
+function drawMapLines() {
+  const wrap = document.getElementById('map-wrap');
+  const svg = document.getElementById('map-svg');
+  const wRect = wrap.getBoundingClientRect();
+  svg.setAttribute('width', wrap.scrollWidth);
+  svg.setAttribute('height', wrap.scrollHeight);
+  let lines = '';
+  const avail = new Set(getAvailableNodeIds());
+
+  run.map.forEach(row => {
+    row.forEach(n => {
+      const aEl = wrap.querySelector(`[data-nid="${n.id}"]`);
+      if (!aEl) return;
+      const ar = aEl.getBoundingClientRect();
+      const x1 = ar.left - wRect.left + ar.width / 2 + wrap.scrollLeft;
+      const y1 = ar.top - wRect.top + ar.height / 2 + wrap.scrollTop;
+      n.next.forEach(tid => {
+        const bEl = wrap.querySelector(`[data-nid="${tid}"]`);
+        if (!bEl) return;
+        const br = bEl.getBoundingClientRect();
+        const x2 = br.left - wRect.left + br.width / 2 + wrap.scrollLeft;
+        const y2 = br.top - wRect.top + br.height / 2 + wrap.scrollTop;
+        const active = n.id === run.currentNodeId && avail.has(tid);
+        lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${active ? '#38bdf8' : '#2a3d66'}" stroke-width="${active ? 3 : 2}" stroke-dasharray="${active ? '' : '5,5'}" />`;
+      });
+    });
+  });
+  svg.innerHTML = lines;
+}
+
+function enterMapNode(nid) {
+  sfxTap();
+  let node = null;
+  for (const row of run.map) {
+    const f = row.find(n => n.id === nid);
+    if (f) { node = f; break; }
+  }
+  if (!node) return;
+  node.visited = true;
+  run.currentNodeId = node.id;
+  persistSave();
+
+  if (node.type === 'shop') openShop();
+  else if (node.type === 'event') openEvent();
+  else startBattle(node.type);
+}
+
+// ---- Sentence Picker (HSK Scaling + SRS + Keep Boost) ----
+function getEligibleSentences() {
+  if (run.lang === 'ja') {
+    const maxLvl = Math.min(5, run.sector);
+    const minLvl = Math.max(1, maxLvl - 1);
+    let pool = JP_SENTENCE_BANK.filter(s =>
+      meta.unlockedPacks.includes(s.pack) && s.lvl >= minLvl && s.lvl <= maxLvl
+    );
+    return pool.length ? pool : JP_SENTENCE_BANK.slice(0, 9);
+  }
+  const maxHsk = Math.min(6, run.sector);
+  const minHsk = Math.max(1, maxHsk - 2);
+  let pool = SENTENCE_BANK.filter(s =>
+    meta.unlockedPacks.includes(s.pack) && s.hsk >= minHsk && s.hsk <= maxHsk
+  );
+  // Add custom Keep user-imported sentences
+  meta.customKeep.forEach((ck, i) => {
+    if (ck.tokens && ck.tokens.length >= 2) {
+      pool.push({
+        id: 'ck_' + i, hsk: maxHsk, src: 'Keep', pack: 'core', pat: 'Keep Custom',
+        tokens: ck.tokens, en: ck.en, py: ck.py, exp: `Custom Keep vocab: ${ck.zh} (${ck.en})`
+      });
+    }
+  });
+  if (!pool.length) pool = SENTENCE_BANK.slice(0, 12);
+  return pool;
+}
+
+function pickNextSentence(excludeId) {
+  const pool = getEligibleSentences();
+  // Weighted selection: higher weight for missed SRS items and Keep items if Keep Priority is ON
+  const weighted = [];
+  pool.forEach(s => {
+    if (s.id === excludeId && pool.length > 1) return;
+    let w = 2;
+    const rec = meta.srs[s.id];
+    if (rec && rec.wrong > rec.right) w += 4;
+    if (s.hsk === Math.min(6, run.sector)) w += 2;
+    if (meta.settings.keepPriority && s.src === 'Keep') w += 3;
+    for (let i = 0; i < w; i++) weighted.push(s);
+  });
+  return pickRandom(weighted.length ? weighted : pool);
+}
+
+// ---- Battle System ----
+function startBattle(kind) {
+  const sec = SECTORS[(run.sector - 1) % SECTORS.length];
+  const scale = 1 + (run.sector - 1) * 0.22;
+  let enemy;
+  if (kind === 'boss') {
+    enemy = {
+      name: sec.boss.name, hp: Math.round(sec.boss.hp * (run.sector > 6 ? 1.3 : 1)),
+      maxHp: Math.round(sec.boss.hp * (run.sector > 6 ? 1.3 : 1)),
+      dmg: sec.boss.dmg, weak: sec.boss.weak, colors: sec.boss.colors, style: 'boss', kind: 'boss'
+    };
+  } else if (kind === 'elite') {
+    const mob = pickRandom(MOBS);
+    const hp = Math.round(52 * scale);
+    enemy = {
+      name: `Ace ${mob.name}`, hp, maxHp: hp,
+      dmg: Math.round(9 * scale), weak: run.lang === 'ja' ? pickRandom(['SOV は…を','Comparison より','Object を','Location/Target']) : pickRandom(['把-Structure','比-Comparison','被-Passive','Aspect']),
+      colors: ['#be123c','#7f1d1d','#fbbf24'], style: 'boss', kind: 'elite'
+    };
+  } else {
+    const mob = pickRandom(MOBS);
+    const hp = Math.round(34 * scale);
+    enemy = {
+      name: mob.name, hp, maxHp: hp,
+      dmg: Math.round(6 * scale), weak: run.lang === 'ja' ? pickRandom(['SOV は…を','Object を','Question か']) : pickRandom(['SVO','Time-Before-Verb','Aspect','把-Structure']),
+      colors: mob.colors, style: mob.style, kind: 'battle'
+    };
+  }
+
+  // Decide battle mode based on user's gameplay menu setting
+  let activeMode = meta.settings.mode;
+  if (activeMode === 'hybrid') {
+    activeMode = (kind === 'elite' || kind === 'boss') ? 'pattern' : 'translation';
+  }
+
+  const ms = getMS(run.msId);
+  const hints = 1 + meta.upgrades.hint + (ms.hintBonus || 0) + (run.relics.includes('haro') ? 1 : 0);
+
+  battle = {
+    kind,
+    mode: activeMode,
+    enemy,
+    en: run.maxEn,
+    shield: 0,
+    hints,
+    streak: 0,
+    firstTry: true,
+    target: null,
+    hand: [],
+    tray: [],
+    lastSentenceId: null
+  };
+
+  dealBattleTurn(true);
+  showScreen('screen-battle');
+}
+
+function dealBattleTurn(isFresh = false) {
+  battle.tray = [];
+  battle.firstTry = true;
+  document.getElementById('battle-feedback').classList.remove('show');
+
+  if (battle.mode === 'translation') {
+    const sent = pickNextSentence(battle.lastSentenceId);
+    battle.target = sent;
+    battle.lastSentenceId = sent.id;
+
+    // Build hand: all target tokens (matching upgraded versions from player's deck if owned!) + 2 distractors
+    const handCards = sent.tokens.map(tok => {
+      const ownedUp = run.deck.find(d => d.zh === tok && d.upgraded);
+      return makeDeckCard(tok, !!ownedUp);
+    });
+    const activePool = run.lang === 'ja' ? JP_FREE_POOL : FREE_CARDS_POOL;
+    const distPool = activePool.map(x => x.zh).filter(z => !sent.tokens.includes(z));
+    for (let i = 0; i < 2; i++) {
+      if (distPool.length) {
+        const idx = Math.floor(Math.random() * distPool.length);
+        handCards.push(makeDeckCard(distPool.splice(idx, 1)[0], false));
+      }
+    }
+    battle.hand = shuffle(handCards);
+  } else {
+    // Free Grammar-Pattern Mode: draw from player's deck + guaranteed playable grammar core & verb balance
+    battle.target = null;
+    const handSize = 7 + meta.upgrades.hand;
+    const drawn = [];
+    const deckShuf = shuffle(run.deck);
+    // Ensure at least 1 SUBJ, 1 VERB, 1 OBJ, 1 Grammar/Adj so player is never bricked
+    const needCats = ['SUBJ', 'VERB', 'OBJ'];
+    needCats.forEach(cat => {
+      const idx = deckShuf.findIndex(c => c.cat === cat);
+      if (idx >= 0) drawn.push(deckShuf.splice(idx, 1)[0]);
+      else {
+        const activeFree = run.lang === 'ja' ? JP_FREE_POOL : FREE_CARDS_POOL;
+        const fb = pickRandom(activeFree.filter(x => x.cat === cat));
+        drawn.push(makeDeckCard(fb.zh, false));
+      }
+    });
+    // Add enemy weakness grammar card if applicable
+    const weakMap = { '把-Structure':'把', '被-Passive':'被', '比-Comparison':'比', 'Aspect':'了' };
+    if (weakMap[battle.enemy.weak]) {
+      const wk = weakMap[battle.enemy.weak];
+      const own = deckShuf.find(c => c.zh === wk);
+      drawn.push(own ? own : makeDeckCard(wk, false));
+    }
+    while (drawn.length < handSize && deckShuf.length) {
+      drawn.push(deckShuf.shift());
+    }
+    while (drawn.length < handSize) {
+      const fb = pickRandom(run.lang === 'ja' ? JP_FREE_POOL : FREE_CARDS_POOL);
+      drawn.push(makeDeckCard(fb.zh, false));
+    }
+    battle.hand = shuffle(drawn.map(c => ({ ...c, uid: 'h_' + Math.random().toString(36).slice(2, 8) })));
+  }
+
+  renderBattle();
+}
+
+function renderBattle() {
+  const ms = getMS(run.msId);
+  const e = battle.enemy;
+  updateRunHUD();
+
+  document.getElementById('battle-player-svg').innerHTML = msSVG(ms.colors[0], ms.colors[1], ms.colors[2], ms.style);
+  document.getElementById('battle-player-name').textContent = ms.name;
+  document.getElementById('battle-player-hp-txt').textContent = `${run.hp}/${run.maxHp} HP`;
+  document.getElementById('battle-player-shd-txt').textContent = `🛡️ ${battle.shield} Shield`;
+  document.getElementById('battle-player-hp-bar').style.width = `${Math.max(0, (run.hp / run.maxHp) * 100)}%`;
+
+  document.getElementById('battle-enemy-svg').innerHTML = msSVG(e.colors[0], e.colors[1], e.colors[2], e.style);
+  document.getElementById('battle-enemy-name').textContent = e.name;
+  document.getElementById('battle-enemy-hp-txt').textContent = `${e.hp}/${e.maxHp} HP`;
+  document.getElementById('battle-enemy-intent').textContent = `⚡ Intent: ${e.dmg} DMG`;
+  document.getElementById('battle-enemy-hp-bar').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+  document.getElementById('battle-weakness').textContent = `Weak: ${e.weak}`;
+  document.getElementById('battle-streak').textContent = `🔥 ${battle.streak}`;
+
+  // EN Pips
+  let pips = '';
+  for (let i = 0; i < run.maxEn; i++) {
+    pips += `<span class="en-pip ${i < battle.en ? 'full' : ''}"></span>`;
+  }
+  document.getElementById('battle-en-pips').innerHTML = pips;
+  renderRelicsStrip('battle-relics');
+
+  // Mission Prompt
+  if (battle.mode === 'translation') {
+    const t = battle.target;
+    document.getElementById('mission-badge').textContent = `Translation Assembly · ${t.pat}`;
+    document.getElementById('mission-hsk').textContent = t.jlpt ? `JLPT ${t.jlpt}` : (t.src === 'Keep' ? `Keep · HSK ${t.hsk}` : `HSK ${t.hsk}`);
+    document.getElementById('mission-prompt').textContent = t.en;
+    document.getElementById('mission-sub').textContent = `Assemble ${t.tokens.length} cards in order (2 distractors in hand).`;
+    document.getElementById('btn-speak-target').style.display = 'inline-block';
+  } else {
+    document.getElementById('mission-badge').textContent = 'Free Grammar-Pattern Combat';
+    document.getElementById('mission-hsk').textContent = `Weak: ${e.weak}`;
+    document.getElementById('mission-prompt').textContent = run.lang === 'ja' ? `Build any valid Japanese SOV sentence! Hit [${e.weak}] for 1.5x CRIT.` : `Build any valid Chinese sentence! Hit [${e.weak}] for 1.5x CRIT.`;
+    document.getElementById('mission-sub').textContent = 'Longer sentences + 🔥 Grammar Core cards multiply your Attack & Shield.';
+    document.getElementById('btn-speak-target').style.display = 'none';
+  }
+
+  // Tray
+  const trayEl = document.getElementById('sentence-tray');
+  if (!battle.tray.length) {
+    trayEl.classList.remove('has-cards');
+    trayEl.innerHTML = `<span class="tray-placeholder">Tap cards below to assemble your Chinese sentence...</span>`;
+  } else {
+    trayEl.classList.add('has-cards');
+    trayEl.innerHTML = battle.tray.map((c, idx) =>
+      `<button class="tray-chip role-${c.role}" data-tidx="${idx}" type="button">${c.zh}</button>`
+    ).join('');
+    trayEl.querySelectorAll('.tray-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfxTap();
+        battle.tray.splice(Number(btn.dataset.tidx), 1);
+        renderBattle();
+      });
+    });
+  }
+
+  // Hand
+  const usedUids = new Set(battle.tray.map(c => c.uid));
+  const handEl = document.getElementById('hand-grid');
+  handEl.innerHTML = battle.hand.map(c => {
+    const isSel = usedUids.has(c.uid);
+    const statTxt = c.role === 'grm' ? `×${c.mult}` :
+                    c.role === 'atk' ? `⚔️${c.atk}` :
+                    c.role === 'def' ? `🛡️${c.shd}` : `⚔️${c.atk} 🛡️${c.shd}`;
+    return `<button class="card role-${c.role} ${isSel ? 'selected' : ''} ${c.upgraded ? 'upgraded' : ''} ${c.hinted ? 'hinted' : ''}" data-uid="${c.uid}" ${isSel ? 'disabled' : ''} type="button">
+      <div class="card-top">
+        <span>${c.icon} ${c.label}</span>
+        <span>${c.upgraded ? '★' : ''}</span>
+      </div>
+      <div class="card-hanzi">${c.zh}</div>
+      <div class="card-stat">${statTxt}</div>
+    </button>`;
+  }).join('');
+
+  handEl.querySelectorAll('.card:not(:disabled)').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfxTap();
+      const card = battle.hand.find(x => x.uid === btn.dataset.uid);
+      if (card) {
+        card.hinted = false;
+        battle.tray.push(card);
+        renderBattle();
+      }
+    });
+  });
+
+  // Action buttons
+  document.getElementById('btn-fire').disabled = battle.tray.length === 0 || battle.en <= 0;
+  document.getElementById('btn-fire').textContent = battle.en > 0 ? '🔥 Fire (1 EN)' : '🔋 Need EN!';
+  document.getElementById('hint-cnt').textContent = battle.hints;
+  document.getElementById('btn-hint').disabled = battle.hints <= 0;
+}
+
+function calcSentenceCombat(cards, hitWeakness) {
+  const ms = getMS(run.msId);
+  let atk = 6; // base beam attack
+  let shd = ms.shdBonus || 0;
+  let mult = ms.atkMult || 1.0;
+
+  cards.forEach(c => {
+    atk += c.atk;
+    shd += c.shd;
+    if (c.role === 'grm') {
+      let gm = c.mult + (ms.grmBonus || 0) + (run.relics.includes('psycommu') ? 0.3 : 0);
+      mult *= gm;
+    } else if (c.mult > 1) {
+      mult *= c.mult;
+    }
+  });
+
+  if (run.relics.includes('beamshd')) shd += 4;
+  if (run.relics.includes('vfin')) atk += 4;
+  if (ms.critFirst && battle.firstTry) mult *= 1.25;
+  if (ms.longBonus && cards.length >= 5) mult *= ms.longBonus;
+  if (ms.transAm && battle.streak > 0 && battle.streak % 3 === 0) mult *= 1.5;
+  if (hitWeakness) mult *= 1.5;
+
+  // Complexity length bonus
+  atk += Math.max(0, cards.length - 3) * 2;
+  return { dmg: Math.round(atk * mult), shd: Math.round(shd) };
+}
+
+function showBattleFeedback(ok, title, zh, py, exp, speakText) {
+  const box = document.getElementById('battle-feedback');
+  box.className = `feedback-box show ${ok ? 'ok' : 'bad'}`;
+  document.getElementById('fb-title').textContent = title;
+  document.getElementById('fb-zh').textContent = zh;
+  document.getElementById('fb-py').textContent = py || '';
+  document.getElementById('fb-exp').textContent = exp || '';
+  const toSpeak = cleanZhForSpeech(speakText || zh);
+  box.dataset.speak = toSpeak;
+  if (toSpeak) {
+    clearTimeout(showBattleFeedback._ttsT);
+    showBattleFeedback._ttsT = setTimeout(() => speakZh(toSpeak), ok ? 180 : 280);
+  }
+}
+
+function fireSentence() {
+  if (!battle.tray.length || battle.en <= 0) return;
+  battle.en -= 1;
+
+  if (battle.mode === 'translation') {
+    const t = battle.target;
+    const played = battle.tray.map(c => c.zh).join('');
+    const expected = t.tokens.join('');
+    const ok = played === expected;
+
+    if (!meta.srs[t.id]) meta.srs[t.id] = { right: 0, wrong: 0, last: 0 };
+    meta.srs[t.id].last = Date.now();
+
+    if (ok) {
+      meta.srs[t.id].right += 1;
+      meta.stats.sentencesBuilt += 1;
+      run.sentencesRight += 1;
+      battle.streak += 1;
+      const hitWeak = t.pat === battle.enemy.weak;
+      const res = calcSentenceCombat(battle.tray, hitWeak);
+      battle.shield += res.shd;
+      battle.enemy.hp = Math.max(0, battle.enemy.hp - res.dmg);
+      sfxHit();
+      document.getElementById('battle-enemy-svg').classList.add('hit');
+      setTimeout(() => document.getElementById('battle-enemy-svg').classList.remove('hit'), 350);
+
+      showBattleFeedback(
+        true,
+        `✅ DIRECT HIT! -${res.dmg} DMG · +${res.shd} 🛡️${hitWeak ? ' (WEAKNESS CRIT!)' : ''}`,
+        expected, t.py, t.exp
+      );
+      persistSave();
+      if (battle.enemy.hp <= 0) {
+        setTimeout(handleBattleVictory, 1500);
+        return;
+      }
+      // Next target sentence on same enemy if EN remains, else prompt recharge
+      renderBattle();
+      setTimeout(() => {
+        if (battle && battle.enemy.hp > 0) {
+          if (battle.en > 0) dealBattleTurn(false);
+          else showToast('EN depleted! Tap ⚡ Recharge to restore EN.');
+        }
+      }, 1900);
+    } else {
+      meta.srs[t.id].wrong += 1;
+      battle.streak = 0;
+      battle.firstTry = false;
+      sfxMiss();
+      applyEnemyAttack(Math.max(4, Math.round(battle.enemy.dmg * 0.75)));
+      showBattleFeedback(
+        false,
+        `❌ Grammar Mismatch! Enemy countered!`,
+        `Correct: ${expected}`,
+        t.py,
+        t.exp,
+        expected
+      );
+      battle.tray = [];
+      persistSave();
+      renderBattle();
+    }
+  } else {
+    // Free Grammar-Pattern Mode
+    const check = run.lang === 'ja' ? evaluateFreeSentenceJP(battle.tray) : evaluateFreeSentence(battle.tray);
+    const builtZh = battle.tray.map(c => c.zh).join('');
+    if (check.ok) {
+      meta.stats.sentencesBuilt += 1;
+      run.sentencesRight += 1;
+      battle.streak += 1;
+      const hitWeak = check.patterns.includes(battle.enemy.weak);
+      const res = calcSentenceCombat(battle.tray, hitWeak);
+      battle.shield += res.shd;
+      battle.enemy.hp = Math.max(0, battle.enemy.hp - res.dmg);
+      sfxHit();
+      document.getElementById('battle-enemy-svg').classList.add('hit');
+      setTimeout(() => document.getElementById('battle-enemy-svg').classList.remove('hit'), 350);
+
+      showBattleFeedback(
+        true,
+        `✅ VALID PATTERN! -${res.dmg} DMG · +${res.shd} 🛡️${hitWeak ? ' (WEAKNESS CRIT!)' : ''}`,
+        builtZh, '', check.exp
+      );
+      persistSave();
+      if (battle.enemy.hp <= 0) {
+        setTimeout(handleBattleVictory, 1500);
+        return;
+      }
+      renderBattle();
+      setTimeout(() => {
+        if (battle && battle.enemy.hp > 0) {
+          if (battle.en > 0) dealBattleTurn(false);
+          else showToast('EN depleted! Tap ⚡ Recharge to restore EN.');
+        }
+      }, 1900);
+    } else {
+      battle.streak = 0;
+      battle.firstTry = false;
+      sfxMiss();
+      applyEnemyAttack(Math.max(4, Math.round(battle.enemy.dmg * 0.7)));
+      showBattleFeedback(false, '❌ Structure Error — Enemy countered!', builtZh, '', check.reason);
+      battle.tray = [];
+      renderBattle();
+    }
+  }
+}
+
+function applyEnemyAttack(rawDmg) {
+  const blocked = Math.min(battle.shield, rawDmg);
+  battle.shield -= blocked;
+  const taken = rawDmg - blocked;
+  run.hp = Math.max(0, run.hp - taken);
+  document.getElementById('battle-player-svg').classList.add('hit');
+  setTimeout(() => document.getElementById('battle-player-svg').classList.remove('hit'), 350);
+  if (run.hp <= 0) {
+    setTimeout(() => endRun(false), 500);
+  }
+}
+
+function rechargeTurn() {
+  sfxTap();
+  if (run.relics.includes('newtype')) battle.shield += 6;
+  applyEnemyAttack(battle.enemy.dmg);
+  if (run.hp <= 0) return;
+  battle.en = run.maxEn;
+  battle.shield = Math.floor(battle.shield * 0.5); // Half shield carries over
+  dealBattleTurn(false);
+  showToast(`⚡ EN recharged (${run.maxEn}/${run.maxEn})! Enemy fired ${battle.enemy.dmg} DMG.`);
+}
+
+function useHint() {
+  if (battle.hints <= 0) return;
+  sfxTap();
+  battle.hints -= 1;
+  if (battle.mode === 'translation') {
+    const nextIdx = battle.tray.length;
+    const nextTok = battle.target.tokens[nextIdx];
+    const match = battle.hand.find(c => c.zh === nextTok && !battle.tray.includes(c));
+    if (match) {
+      match.hinted = true;
+      showToast(`💡 Next card highlighted: [${nextTok}]`);
+    } else {
+      showToast(`💡 First 2 words: ${battle.target.tokens.slice(0,2).join(' ')}...`);
+    }
+  } else {
+    showToast(run.lang === 'ja' ? '💡 Try SOV order: [Topic は] + [Time] + [Object を] + [Verb] (+ か)' : '💡 Try order: [Time] + [Subject] + [把/Adverb] + [Verb] + [了] + [Object]');
+  }
+  renderBattle();
+}
+
+function handleBattleVictory() {
+  sfxWin();
+  const ms = getMS(run.msId);
+  if (ms.healBreak) run.hp = Math.min(run.maxHp, run.hp + ms.healBreak);
+  if (run.relics.includes('nanobot')) run.hp = Math.min(run.maxHp, run.hp + 5);
+
+  const goldBase = battle.kind === 'boss' ? 60 : (battle.kind === 'elite' ? 40 : 24);
+  const goldGain = Math.round(goldBase * (run.relics.includes('bounty') ? 1.3 : 1));
+  const jadeBase = battle.kind === 'boss' ? 35 : (battle.kind === 'elite' ? 18 : 10);
+  const jadeGain = addJade(jadeBase);
+  run.gold += goldGain;
+  run.clearedNodes += 1;
+
+  // Boss advances Sector!
+  const wasBoss = battle.kind === 'boss';
+  let relicEarned = null;
+  if (battle.kind === 'elite' || wasBoss) {
+    relicEarned = grantRandomRelic();
+  }
+
+  document.getElementById('reward-title').textContent = wasBoss
+    ? `👑 Sector ${run.sector} Cleared!`
+    : `🏆 ${battle.enemy.name} Destroyed!`;
+  document.getElementById('reward-summary').textContent = `+${goldGain} Gold · +${jadeGain} Jade Essence`;
+
+  const rBox = document.getElementById('reward-relic-box');
+  if (relicEarned) {
+    rBox.style.display = 'block';
+    document.getElementById('reward-relic-txt').textContent = `${relicEarned.name} — ${relicEarned.desc}`;
+  } else {
+    rBox.style.display = 'none';
+  }
+
+  // Draft 3 cards
+  const draftPool = run.lang === 'ja' ? JP_FREE_POOL : FREE_CARDS_POOL;
+  const draftChoices = shuffle(draftPool).slice(0, 3).map(x => makeDeckCard(x.zh, Math.random() < 0.25));
+  const rcEl = document.getElementById('reward-cards');
+  rcEl.innerHTML = draftChoices.map((c, i) => `
+    <button class="card role-${c.role} ${c.upgraded ? 'upgraded' : ''}" data-di="${i}" type="button">
+      <div class="card-top"><span>${c.icon} ${c.label}</span><span>${c.upgraded ? '★' : ''}</span></div>
+      <div class="card-hanzi">${c.zh}</div>
+      <div class="card-stat">${c.role === 'grm' ? '×'+c.mult : (c.atk ? '⚔️'+c.atk : '🛡️'+c.shd)}</div>
+    </button>
+  `).join('');
+
+  const finishReward = () => {
+    if (wasBoss) {
+      run.sector += 1;
+      if (run.sector > meta.stats.bestSector) meta.stats.bestSector = run.sector;
+      meta.stats.wins += 1;
+      run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * 0.35));
+      generateSectorMap();
+      showToast(`🚀 Warping to Sector ${run.sector}! Hull patched +35%.`);
+    }
+    battle = null;
+    persistSave();
+    renderMap();
+    showScreen('screen-map');
+  };
+
+  rcEl.querySelectorAll('.card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfxTap();
+      const chosen = draftChoices[Number(btn.dataset.di)];
+      run.deck.push(chosen);
+      showToast(`Added [${chosen.zh}] to your deck!`);
+      finishReward();
+    });
+  });
+
+  document.getElementById('btn-skip-reward').onclick = () => { sfxTap(); finishReward(); };
+  persistSave();
+  showScreen('screen-reward');
+}
+
+// ---- Supply Dock (Shop) ----
+function openShop() {
+  const shopPool = run.lang === 'ja' ? JP_FREE_POOL : FREE_CARDS_POOL;
+  const shopCards = shuffle(shopPool).slice(0, 3).map(x => ({ card: makeDeckCard(x.zh, Math.random() < 0.3), price: 22 + Math.floor(Math.random()*12), sold: false }));
+  const shopRelics = shuffle(RELICS.filter(r => !run.relics.includes(r.id))).slice(0, 2).map(r => ({ relic: r, sold: false }));
+
+  function renderShop() {
+    updateRunHUD();
+    document.getElementById('btn-shop-heal').disabled = run.gold < 25 || run.hp >= run.maxHp;
+    document.getElementById('btn-shop-upgrade').disabled = run.gold < 35 || !run.deck.some(c => !c.upgraded);
+    document.getElementById('btn-shop-remove').disabled = run.gold < 30 || run.deck.length <= 6;
+
+    const scEl = document.getElementById('shop-cards');
+    scEl.innerHTML = shopCards.map((item, i) => {
+      const c = item.card;
+      return `<button class="card role-${c.role} ${c.upgraded ? 'upgraded' : ''}" data-si="${i}" ${item.sold || run.gold < item.price ? 'disabled' : ''} type="button">
+        <div class="card-top"><span>${c.icon}</span><span>${item.sold ? 'SOLD' : '🪙'+item.price}</span></div>
+        <div class="card-hanzi">${c.zh}</div>
+        <div class="card-stat">${c.role === 'grm' ? '×'+c.mult : '⚔️'+c.atk+' 🛡️'+c.shd}</div>
+      </button>`;
+    }).join('');
+    scEl.querySelectorAll('.card:not(:disabled)').forEach(b => {
+      b.addEventListener('click', () => {
+        const it = shopCards[Number(b.dataset.si)];
+        run.gold -= it.price;
+        it.sold = true;
+        run.deck.push(it.card);
+        sfxHit();
+        showToast(`Purchased [${it.card.zh}]!`);
+        persistSave(); renderShop();
+      });
+    });
+
+    const srEl = document.getElementById('shop-relics');
+    srEl.innerHTML = shopRelics.length ? shopRelics.map((it, i) => `
+      <div class="shop-item">
+        <div class="row between">
+          <strong>${it.relic.name}</strong>
+          <button class="btn-gold btn-sm" data-ri="${i}" ${it.sold || run.gold < it.relic.cost ? 'disabled' : ''} type="button">
+            ${it.sold ? 'Installed' : `🪙 ${it.relic.cost}`}
+          </button>
+        </div>
+        <div class="small-note">${it.relic.desc}</div>
+      </div>
+    `).join('') : '<div class="small-note">All available relics installed!</div>';
+
+    srEl.querySelectorAll('button:not(:disabled)').forEach(b => {
+      b.addEventListener('click', () => {
+        const it = shopRelics[Number(b.dataset.ri)];
+        run.gold -= it.relic.cost;
+        it.sold = true;
+        run.relics.push(it.relic.id);
+        if (it.relic.id === 'reactor') run.maxEn += 1;
+        sfxWin();
+        showToast(`Installed ${it.relic.name}!`);
+        persistSave(); renderShop();
+      });
+    });
+  }
+
+  document.getElementById('btn-shop-heal').onclick = () => {
+    if (run.gold < 25 || run.hp >= run.maxHp) return;
+    run.gold -= 25;
+    run.hp = Math.min(run.maxHp, run.hp + 25);
+    sfxHit(); showToast('Hull repaired +25 HP!');
+    persistSave(); renderShop();
+  };
+  document.getElementById('btn-shop-upgrade').onclick = () => {
+    openDeckModal('upgrade', () => { persistSave(); renderShop(); });
+  };
+  document.getElementById('btn-shop-remove').onclick = () => {
+    openDeckModal('remove', () => { persistSave(); renderShop(); });
+  };
+  document.getElementById('btn-leave-shop').onclick = () => {
+    sfxTap(); renderMap(); showScreen('screen-map');
+  };
+
+  renderShop();
+  showScreen('screen-shop');
+}
+
+// ---- Random Event ----
+function openEvent() {
+  const ev = pickRandom(EVENTS);
+  document.getElementById('event-ico').textContent = ev.ico;
+  document.getElementById('event-title').textContent = ev.title;
+  document.getElementById('event-desc').textContent = ev.desc;
+  document.getElementById('event-outcome').style.display = 'none';
+  document.getElementById('btn-event-continue').style.display = 'none';
+
+  const chEl = document.getElementById('event-choices');
+  chEl.innerHTML = ev.choices.map((c, i) => {
+    const ok = c.check ? c.check() : true;
+    return `<button class="btn-ghost" style="text-align:left;padding:11px 12px;" data-ci="${i}" ${ok ? '' : 'disabled'} type="button">${c.label}</button>`;
+  }).join('');
+
+  chEl.querySelectorAll('button:not(:disabled)').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfxTap();
+      const ch = ev.choices[Number(btn.dataset.ci)];
+      const msg = ch.fn();
+      chEl.innerHTML = '';
+      const out = document.getElementById('event-outcome');
+      out.textContent = msg;
+      out.style.display = 'block';
+      document.getElementById('btn-event-continue').style.display = 'block';
+      updateRunHUD();
+      persistSave();
+    });
+  });
+
+  document.getElementById('btn-event-continue').onclick = () => {
+    sfxTap(); renderMap(); showScreen('screen-map');
+  };
+  showScreen('screen-event');
+}
+
+// ---- End Run ----
+function endRun(victory) {
+  document.getElementById('go-ico').textContent = victory ? '🏆' : '💥';
+  document.getElementById('go-title').textContent = victory ? 'Sortie Complete!' : 'Mobile Suit Disabled';
+  document.getElementById('go-desc').textContent = `Reached Sector ${run.sector} and built ${run.sentencesRight} Chinese sentences.`;
+  document.getElementById('go-stats').innerHTML = `
+    <span class="pill cyan">Sector ${run.sector}</span>
+    <span class="pill green">${run.sentencesRight} Sentences</span>
+    <span class="pill purple">+${run.jadeEarned} Jade Earned</span>
+  `;
+  run = null;
+  battle = null;
+  persistSave();
+  showScreen('screen-gameover');
+}
+
+// ---- Jade Hangar ----
+function renderHangar() {
+  document.getElementById('hangar-jade').textContent = `💎 ${meta.jade}`;
+  document.querySelectorAll('[data-htab]').forEach(b => b.classList.toggle('active', b.dataset.htab === currentHangarTab));
+  const list = document.getElementById('hangar-list');
+
+  if (currentHangarTab === 'ms') {
+    const q = (window._msQuery || '').toLowerCase();
+    const sf = window._msSeries || 'ALL';
+    const seriesList = ['ALL', ...Array.from(new Set(MOBILE_SUITS.map(m => m.series)))];
+    const filtered = MOBILE_SUITS.filter(ms =>
+      (sf === 'ALL' || ms.series === sf) &&
+      (!q || ms.name.toLowerCase().includes(q) || ms.pilot.toLowerCase().includes(q) || ms.series.toLowerCase().includes(q))
+    );
+    list.innerHTML = `
+      <div class="row" style="gap:6px;margin-bottom:4px;">
+        <input id="ms-search-inp" type="text" placeholder="Search 35 Gundams or pilots..." value="${window._msQuery || ''}" style="flex:1;padding:6px 9px;font-size:12px;">
+        <select id="ms-series-sel" style="width:auto;padding:6px 8px;font-size:12px;">
+          ${seriesList.map(sr => `<option value="${sr}" ${sf===sr?'selected':''}>${sr === 'ALL' ? 'All Series (35)' : sr}</option>`).join('')}
+        </select>
+      </div>
+      <div class="small-note" style="margin-bottom:2px;">Unlocked: ${meta.unlockedMS.length}/${MOBILE_SUITS.length} Mobile Suits</div>
+    ` + filtered.map(ms => {
+      const unlocked = meta.unlockedMS.includes(ms.id);
+      const active = meta.selectedMS === ms.id;
+      return `<div class="ms-card">
+        <div class="ms-avatar">${msSVG(ms.colors[0], ms.colors[1], ms.colors[2], ms.style)}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="row between">
+            <strong style="font-size:13px;">${ms.name}</strong>
+            ${active ? '<span class="pill green">Active</span>' :
+              unlocked ? `<button class="btn-primary btn-sm" data-selms="${ms.id}" type="button">Select</button>` :
+              `<button class="btn-gold btn-sm" data-buyms="${ms.id}" ${meta.jade < ms.cost ? 'disabled' : ''} type="button">💎 ${ms.cost}</button>`}
+          </div>
+          <div class="small-note">${ms.series} · ${ms.pilot} · HP ${ms.hp} · EN ${ms.en}</div>
+          <div style="font-size:11px;color:var(--cyan);margin-top:2px;">${ms.passive}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    const sInp = document.getElementById('ms-search-inp');
+    if (sInp) {
+      sInp.addEventListener('input', (e) => {
+        window._msQuery = e.target.value;
+        const pos = e.target.selectionStart;
+        renderHangar();
+        const ni = document.getElementById('ms-search-inp');
+        if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+      });
+    }
+    const sSel = document.getElementById('ms-series-sel');
+    if (sSel) sSel.addEventListener('change', (e) => { window._msSeries = e.target.value; renderHangar(); });
+
+    list.querySelectorAll('[data-selms]').forEach(b => b.addEventListener('click', () => {
+      meta.selectedMS = b.dataset.selms;
+      sfxTap(); persistSave(); renderHangar();
+    }));
+    list.querySelectorAll('[data-buyms]').forEach(b => b.addEventListener('click', () => {
+      const ms = getMS(b.dataset.buyms);
+      if (meta.jade < ms.cost) return;
+      meta.jade -= ms.cost;
+      meta.unlockedMS.push(ms.id);
+      meta.selectedMS = ms.id;
+      sfxWin(); showToast(`Unlocked ${ms.name}!`);
+      persistSave(); renderHangar();
+    }));
+  } else if (currentHangarTab === 'upgrades') {
+    list.innerHTML = HANGAR_UPGRADES.map(u => {
+      const lvl = meta.upgrades[u.id] || 0;
+      const maxed = lvl >= u.max;
+      const cost = u.baseCost + lvl * u.step;
+      return `<div class="panel row between">
+        <div>
+          <strong style="font-size:14px;">${u.name} <span class="pill cyan">Lv ${lvl}/${u.max}</span></strong>
+          <div class="small-note" style="margin-top:3px;">${u.desc}</div>
+        </div>
+        ${maxed ? '<span class="pill green">MAX</span>' :
+          `<button class="btn-gold btn-sm" data-buyup="${u.id}" ${meta.jade < cost ? 'disabled' : ''} type="button">💎 ${cost}</button>`}
+      </div>`;
+    }).join('');
+    list.querySelectorAll('[data-buyup]').forEach(b => b.addEventListener('click', () => {
+      const u = HANGAR_UPGRADES.find(x => x.id === b.dataset.buyup);
+      const lvl = meta.upgrades[u.id] || 0;
+      const cost = u.baseCost + lvl * u.step;
+      if (meta.jade < cost || lvl >= u.max) return;
+      meta.jade -= cost;
+      meta.upgrades[u.id] = lvl + 1;
+      sfxWin(); showToast(`${u.name} upgraded to Lv ${lvl + 1}!`);
+      persistSave(); renderHangar();
+    }));
+  } else {
+    list.innerHTML = GRAMMAR_PACKS.map(p => {
+      const owned = meta.unlockedPacks.includes(p.id);
+      return `<div class="panel row between">
+        <div style="flex:1;padding-right:8px;">
+          <strong style="font-size:13px;">${p.name}</strong>
+          <div class="small-note" style="margin-top:3px;">${p.desc}</div>
+        </div>
+        ${owned ? '<span class="pill green">Unlocked</span>' :
+          `<button class="btn-gold btn-sm" data-buypk="${p.id}" ${meta.jade < p.cost ? 'disabled' : ''} type="button">💎 ${p.cost}</button>`}
+      </div>`;
+    }).join('');
+    list.querySelectorAll('[data-buypk]').forEach(b => b.addEventListener('click', () => {
+      const p = GRAMMAR_PACKS.find(x => x.id === b.dataset.buypk);
+      if (!p || meta.jade < p.cost) return;
+      meta.jade -= p.cost;
+      meta.unlockedPacks.push(p.id);
+      sfxWin(); showToast(`Unlocked ${p.name}!`);
+      persistSave(); renderHangar();
+    }));
+  }
+}
+
+// ---- Modals (Deck Viewer, Keep Importer, Backup, SRS Stats, Run Menu) ----
+function openModal(title, html) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function openDeckModal(mode = 'view', onDone = null) {
+  const title = mode === 'upgrade' ? '⭐ Select Card to Upgrade (35g)' :
+                mode === 'remove' ? '🗑️ Select Card to Scrap (30g)' :
+                `🃏 Your Deck (${run.deck.length} Cards)`;
+  const html = `<div class="hand-grid">
+    ${run.deck.map((c, i) => {
+      const dis = (mode === 'upgrade' && c.upgraded) ? 'disabled' : '';
+      return `<button class="card role-${c.role} ${c.upgraded ? 'upgraded' : ''}" data-dci="${i}" ${dis} type="button">
+        <div class="card-top"><span>${c.icon} ${c.label}</span><span>${c.upgraded ? '★' : ''}</span></div>
+        <div class="card-hanzi">${c.zh}</div>
+        <div class="card-stat">${c.role === 'grm' ? '×'+c.mult : '⚔️'+c.atk+' 🛡️'+c.shd}</div>
+      </button>`;
+    }).join('')}
+  </div>`;
+  openModal(title, html);
+  if (mode !== 'view') {
+    document.querySelectorAll('#modal-body .card:not(:disabled)').forEach(b => {
+      b.addEventListener('click', () => {
+        const idx = Number(b.dataset.dci);
+        if (mode === 'upgrade') {
+          run.gold -= 35;
+          upgradeCardObj(run.deck[idx]);
+          sfxWin(); showToast(`Upgraded [${run.deck[idx].zh}★]!`);
+        } else if (mode === 'remove') {
+          run.gold -= 30;
+          const rem = run.deck.splice(idx, 1)[0];
+          sfxTap(); showToast(`Scrapped [${rem.zh}].`);
+        }
+        closeModal();
+        if (onDone) onDone();
+      });
+    });
+  }
+}
+
+function openKeepModal() {
+  const html = `
+    <p class="small-note" style="margin-top:0;">
+      Your 34 Google Keep <code>生词表</code> notes are already built into the HSK 2–6 sentence bank! Paste new Keep vocabulary lines below (e.g. <code>1. 火箭 (huǒjiàn) — rocket</code>) to add custom sentences immediately.
+    </p>
+    <textarea id="keep-paste" rows="5" placeholder="1. 算法 (suànfǎ) — algorithm&#10;2. 芯片 (xīnpiàn) — microchip"></textarea>
+    <div class="row" style="margin-top:8px;">
+      <button id="btn-parse-keep" class="btn-primary btn-sm" style="flex:1;" type="button">Import Keep Words</button>
+      <button id="btn-clear-keep" class="btn-ghost btn-sm" type="button">Clear Custom (${meta.customKeep.length})</button>
+    </div>
+  `;
+  openModal('📝 Google Keep Vocabulary Importer', html);
+  document.getElementById('btn-parse-keep').onclick = () => {
+    const text = document.getElementById('keep-paste').value.trim();
+    if (!text) return;
+    const lines = text.split(/\n+/);
+    let added = 0;
+    lines.forEach(line => {
+      const m = line.match(/([\u4e00-\u9fff]{1,6})\s*\(([^)]+)\)\s*[—\-–:]\s*([^\n•例]+)/);
+      if (m) {
+        const zh = m[1].trim(), py = m[2].trim(), en = m[3].trim();
+        meta.customKeep.push({
+          zh, py, en: `We are studying "${en}" today.`,
+          tokens: ['我们', '今天', '学习', zh]
+        });
+        added++;
+      }
+    });
+    persistSave(); renderTitle(); closeModal();
+    showToast(added ? `Imported ${added} Keep word(s) into battle pool!` : 'No matching "汉字 (pinyin) — english" lines found.');
+  };
+  document.getElementById('btn-clear-keep').onclick = () => {
+    meta.customKeep = [];
+    persistSave(); renderTitle(); closeModal();
+    showToast('Cleared custom Keep imports.');
+  };
+}
+
+function openBackupModal() {
+  const jsonStr = JSON.stringify({ meta, run });
+  const html = `
+    <div class="col" style="gap:10px;">
+      <div class="row between">
+        <span style="font-size:13px;">🔊 Sound Effects</span>
+        <button id="btn-tog-sfx" class="btn-ghost btn-sm" type="button">${meta.settings.sfx ? 'ON' : 'OFF'}</button>
+      </div>
+      <div class="row between">
+        <span style="font-size:13px;">🗣️ Mandarin Voice (zh-CN)</span>
+        <button id="btn-tog-tts" class="btn-ghost btn-sm" type="button">${meta.settings.tts ? 'ON' : 'OFF'}</button>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--border);margin:2px 0;">
+      <strong style="font-size:12px;color:var(--cyan);">SAVE BACKUP / PWA MIGRATION</strong>
+      <textarea id="save-json-box" rows="4">${jsonStr}</textarea>
+      <div class="row">
+        <button id="btn-copy-save" class="btn-primary btn-sm" style="flex:1;" type="button">📋 Copy Save JSON</button>
+        <button id="btn-restore-save" class="btn-gold btn-sm" style="flex:1;" type="button">📥 Restore JSON</button>
+      </div>
+    </div>
+  `;
+  openModal('🔊 Audio & Save Backup', html);
+  document.getElementById('btn-tog-sfx').onclick = (e) => {
+    meta.settings.sfx = !meta.settings.sfx;
+    e.target.textContent = meta.settings.sfx ? 'ON' : 'OFF';
+    persistSave();
+  };
+  document.getElementById('btn-tog-tts').onclick = (e) => {
+    meta.settings.tts = !meta.settings.tts;
+    e.target.textContent = meta.settings.tts ? 'ON' : 'OFF';
+    persistSave();
+  };
+  document.getElementById('btn-copy-save').onclick = () => {
+    const box = document.getElementById('save-json-box');
+    box.select();
+    try { navigator.clipboard.writeText(box.value); } catch (e) { document.execCommand('copy'); }
+    showToast('Save JSON copied!');
+  };
+  document.getElementById('btn-restore-save').onclick = () => {
+    try {
+      const parsed = JSON.parse(document.getElementById('save-json-box').value);
+      if (parsed.meta) {
+        meta = Object.assign(defaultMeta(), parsed.meta);
+        run = parsed.run || null;
+        persistSave(); renderTitle(); closeModal();
+        showToast('Save restored successfully!');
+      }
+    } catch (e) { showToast('Invalid JSON format.'); }
+  };
+}
+
+function openSRSModal() {
+  const entries = Object.entries(meta.srs);
+  const weakList = entries
+    .filter(([, v]) => v.wrong > 0)
+    .sort((a, b) => (b[1].wrong - b[1].right) - (a[1].wrong - a[1].right))
+    .slice(0, 8);
+  const html = `
+    <div class="row wrap" style="gap:6px;margin-bottom:10px;">
+      <span class="pill cyan">Sorties: ${meta.stats.runs}</span>
+      <span class="pill green">Sentences: ${meta.stats.sentencesBuilt}</span>
+      <span class="pill gold">Best Sector: ${meta.stats.bestSector}</span>
+    </div>
+    <strong style="font-size:12px;color:var(--orange);">MOST MISSED (BOOSTED IN SRS)</strong>
+    <div class="col" style="margin-top:6px;">
+      ${weakList.length ? weakList.map(([sid, st]) => {
+        const s = SENTENCE_BANK.find(x => x.id === sid) || JP_SENTENCE_BANK.find(x => x.id === sid);
+        return s ? `<div class="panel" style="margin:0;padding:8px;">
+          <div style="font-size:14px;font-weight:800;">${s.tokens.join('')}</div>
+          <div class="small-note">${s.en} · ✅${st.right} ❌${st.wrong}</div>
+        </div>` : '';
+      }).join('') : '<div class="small-note">No missed sentences yet — launch a sortie to start tracking!</div>'}
+    </div>
+  `;
+  openModal('📊 Grammar Mastery & SRS', html);
+}
+
+function openRunMenuModal() {
+  const html = `
+    <div class="col" style="gap:8px;">
+      <label style="font-size:12px;color:var(--muted);">Switch Battle Mode Mid-Run:</label>
+      <select id="midrun-mode-sel">
+        <option value="hybrid" ${meta.settings.mode==='hybrid'?'selected':''}>Hybrid (Standard=Translation, Elite/Boss=Grammar)</option>
+        <option value="translation" ${meta.settings.mode==='translation'?'selected':''}>Translation Assembly Only</option>
+        <option value="pattern" ${meta.settings.mode==='pattern'?'selected':''}>Free Grammar-Pattern Only</option>
+      </select>
+      <button id="btn-midrun-title" class="btn-primary" type="button">🏠 Save & Return to Title</button>
+      <button id="btn-midrun-abandon" class="btn-red" type="button">💀 Abandon Sortie (Keep Jade)</button>
+    </div>
+  `;
+  openModal('⚙️ Sortie Menu', html);
+  document.getElementById('midrun-mode-sel').onchange = (e) => {
+    meta.settings.mode = e.target.value;
+    persistSave();
+    showToast(`Mode set to ${e.target.value} (takes effect next battle).`);
+  };
+  document.getElementById('btn-midrun-title').onclick = () => {
+    persistSave(); closeModal(); renderTitle(); showScreen('screen-title');
+  };
+  document.getElementById('btn-midrun-abandon').onclick = () => {
+    closeModal(); endRun(false);
+  };
+}
+
+// ---- Wire Up Event Listeners ----
+window.addEventListener('DOMContentLoaded', () => {
+  if (window.__SCRIPTABLE_TTS__ || /iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    document.body.classList.add('ios-scriptable');
+  }
+  loadSave();
+  renderTitle();
+  document.getElementById('btn-hdr-audio').addEventListener('click', () => {
+    const anyOn = meta.settings.tts || meta.settings.sfx;
+    meta.settings.tts = !anyOn;
+    meta.settings.sfx = !anyOn;
+    persistSave();
+    updateChrome();
+    showToast(meta.settings.tts ? '🔊 Audio & Voice ON' : '🔇 Audio Muted');
+  });
+
+  document.querySelectorAll('[data-lang]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfxTap();
+      meta.settings.lang = btn.dataset.lang;
+      persistSave(); renderTitle();
+    });
+  });
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfxTap();
+      meta.settings.mode = btn.dataset.mode;
+      persistSave(); renderTitle();
+    });
+  });
+
+  document.getElementById('sel-start-hsk').addEventListener('change', (e) => {
+    meta.settings.startHsk = Number(e.target.value);
+    persistSave();
+  });
+
+  document.getElementById('btn-toggle-keep').addEventListener('click', () => {
+    sfxTap();
+    meta.settings.keepPriority = !meta.settings.keepPriority;
+    persistSave(); renderTitle();
+  });
+
+  document.getElementById('btn-start-run').addEventListener('click', () => { sfxTap(); startNewRun(); });
+  document.getElementById('btn-continue-run').addEventListener('click', () => {
+    sfxTap();
+    if (run) { renderMap(); showScreen('screen-map'); }
+  });
+
+  document.getElementById('btn-hangar').addEventListener('click', () => {
+    sfxTap(); currentHangarTab = 'ms'; renderHangar(); showScreen('screen-hangar');
+  });
+  document.getElementById('btn-open-hangar-ms').addEventListener('click', () => {
+    sfxTap(); currentHangarTab = 'ms'; renderHangar(); showScreen('screen-hangar');
+  });
+  document.getElementById('btn-hangar-back').addEventListener('click', () => {
+    sfxTap(); renderTitle(); showScreen('screen-title');
+  });
+  document.querySelectorAll('[data-htab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfxTap(); currentHangarTab = btn.dataset.htab; renderHangar();
+    });
+  });
+
+  document.getElementById('btn-keep-import').addEventListener('click', () => { sfxTap(); openKeepModal(); });
+  document.getElementById('btn-srs-stats').addEventListener('click', () => { sfxTap(); openSRSModal(); });
+  document.getElementById('btn-backup').addEventListener('click', () => { sfxTap(); openBackupModal(); });
+
+  document.getElementById('btn-deck-view').addEventListener('click', () => { sfxTap(); openDeckModal('view'); });
+  document.getElementById('btn-run-menu').addEventListener('click', () => { sfxTap(); openRunMenuModal(); });
+
+  document.getElementById('btn-fire').addEventListener('click', fireSentence);
+  document.getElementById('btn-reload').addEventListener('click', rechargeTurn);
+  document.getElementById('btn-hint').addEventListener('click', useHint);
+  document.getElementById('btn-clear-tray').addEventListener('click', () => {
+    sfxTap(); battle.tray = []; renderBattle();
+  });
+  document.getElementById('btn-speak-target').addEventListener('click', () => {
+    if (battle && battle.target) speakZh(battle.target.tokens.join(''));
+  });
+  document.getElementById('btn-fb-speak').addEventListener('click', () => {
+    const txt = document.getElementById('battle-feedback').dataset.speak;
+    if (txt) speakZh(txt.replace(/^Correct:\s*/, ''));
+  });
+
+  document.getElementById('btn-go-hangar').addEventListener('click', () => {
+    sfxTap(); currentHangarTab = 'ms'; renderHangar(); showScreen('screen-hangar');
+  });
+  document.getElementById('btn-go-title').addEventListener('click', () => {
+    sfxTap(); renderTitle(); showScreen('screen-title');
+  });
+
+  document.getElementById('btn-modal-close').addEventListener('click', closeModal);
+  document.getElementById('modal').addEventListener('click', (e) => {
+    if (e.target.id === 'modal') closeModal();
+  });
+
+  window.addEventListener('resize', () => {
+    if (document.getElementById('screen-map').classList.contains('active')) drawMapLines();
+  });
+});
+</script>
+</body>
+</html>
